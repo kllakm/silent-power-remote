@@ -1,72 +1,98 @@
-# Silent Power Remote
+# SilentPower Remote
 
-Build a dark-mode, mobile-first PC Power Remote web app with both a public marketing landing page and a functional remote control dashboard, and also generate the supporting Windows Service agent, GitHub Actions build workflow, and Capacitor config files in the repository:
+Turn your Windows PC off, restart it, put it to sleep or lock it — from your phone.
 
-Public Landing Page (/):
+SilentPower is a tiny Windows service plus a mobile-friendly web remote. Install it once, scan a QR code, and your phone becomes a power button for your PC. No tray icon, no accounts, no subscriptions.
 
-Design a clean, modern dark-mode product landing page advertising the app's key selling points: Zero System Tray Clutter (runs silently as a native Windows Service), Instant QR Pairing (no manual IP/firewall/MAC hunting), Local-First & Zero Accounts (instant Wi-Fi control with no cloud latency or subscriptions), and True Wake-on-LAN via the Android app.
+**Website & web remote:** https://silent-power.kllakm.workers.dev
 
-Include a primary "Launch Web Remote" CTA button navigating to /app and a "Download" button that smooth-scrolls to a dedicated #download section on the page.
+## Features
 
-Build the #download section with two clean download cards:
+- **Invisible on your PC** — runs as a native Windows service with no tray icon or window.
+- **QR pairing** — scan once; no IP addresses, firewall rules or MAC hunting.
+- **Wi-Fi first** — commands go straight to your PC over your home network.
+- **Works away from home** — falls back to a lightweight Cloudflare relay when your phone isn't on the same network.
+- **No accounts** — paired PCs are stored only on your phone.
+- **Wake-on-LAN** — power your PC on from the Android app.
 
-Windows Silent Service (SilentPowerSetup.exe): Linking to the GitHub Releases download URL, with a brief 3-step quick-start note (Run installer → Scan popup QR code → Control PC) and a subtle note about clicking "More info → Run anyway" if Windows SmartScreen appears.
+## Download
 
-Android App (.apk / Google Play): Linking to the GitHub Releases APK download URL (placeholder/configurable constant in a src/config/links.ts file so release URLs are easy to update in one place) and noting it unlocks full Wake-on-LAN over Wi-Fi.
+| Platform | File |
+| --- | --- |
+| Windows (service + installer) | [SilentPowerSetup.exe](https://github.com/kllakm/silent-power-remote/releases/latest/download/SilentPowerSetup.exe) |
+| Android | [SilentPowerRemote.apk](https://github.com/kllakm/silent-power-remote/releases/latest) |
 
-Smart Routing: If / is opened with pairing query parameters (?id=...&token=...) OR if Capacitor.isNativePlatform() is true, automatically redirect straight to /app (preserving query parameters) so mobile app users and QR-code scans land directly on the remote control interface.
+If Windows SmartScreen appears, click **More info → Run anyway**.
 
-Remote Control Dashboard (/app in src/):
+## Quick start
 
-Store paired PCs in localStorage under paired_pcs (id, name, token, ip, port, mac) with no backend database.
+1. Run `SilentPowerSetup.exe` on your PC.
+2. Scan the QR code that opens with your phone.
+3. Use Shut Down, Restart, Sleep or Lock from the remote.
 
-Auto-pair when opened with URL query params (?id=...&token=...&ip=...&port=...&mac=...&name=...), save to localStorage, and clean the URL.
+Need to pair another phone? Open **SilentPower - Pair a Phone** from the Start menu.
 
-Include a QR code scanner modal (html5-qrcode) and manual pairing form, plus a subtle link back to the landing/download page (/).
+## How it works
 
-Poll GET http://{ip}:{port}/ping every 3 seconds to show online/offline status.
+```text
+ Phone (web remote / Android app)
+        │  1. Try the PC directly on Wi-Fi (port 8765)
+        │  2. Otherwise go through the relay
+        ▼
+ Cloudflare Worker relay  ◄── outbound WebSocket ──  Windows service
+```
 
-Provide Shut Down, Restart, Sleep, and Lock buttons (with confirmation for Shut Down/Restart) that send POST http://{ip}:{port}/power?action={action} with Authorization: Bearer {token}.
+Every command carries a per-PC secret token shared only through the QR code.
 
-Provide a Wake PC (Wake-on-LAN) button that uses Capacitor's UDP plugin when Capacitor.isNativePlatform() is true, and explains the Android app requirement when viewed in a mobile browser.
+## Repository layout
 
-Include viewport-fit=cover and env(safe-area-inset-*) padding for Android edge-to-edge compliance.
-
-Capacitor Config (capacitor.config.ts):
-
-Configure Capacitor with webDir: 'dist', server: { androidScheme: 'http', cleartext: true }, and plugins: { CapacitorHttp: { enabled: true } }.
-
-Windows Background Service (pc-agent/):
-
-Create pc-agent/go.mod, pc-agent/main.go (a CGO-free Go Windows Service with zero UI/tray icon that listens on port 8765, stores config in C:\ProgramData\SilentPowerAgent\config.json, supports --install, --uninstall, and --pair, and uses WTSQueryUserToken + CreateProcessAsUser to lock the active desktop session), and pc-agent/setup.iss (Inno Setup script that opens firewall port 8765, enables Wake-on-Magic-Packet, installs the service, and opens the pairing QR code).
-
-GitHub Actions (.github/workflows/build-windows-agent.yml):
-
-Add a workflow running on windows-latest that compiles SilentPowerAgent.exe (-ldflags="-s -w -H=windowsgui"), builds SilentPowerSetup.exe with Inno Setup, and uploads it as a build artifact and GitHub Release asset on version tags (v*).
-
-Quick Tip for Cloudflare Pages Routing
-Because this uses client-side routing (/ and /app), make sure Lovable includes a public/_redirects file containing:
-
-Plaintext
-/* /index.html 200
-
-This project was built with [Lovable](https://lovable.dev).
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/49c23029-c183-4edc-a605-8851d1ab28e4).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+| Path | What it is |
+| --- | --- |
+| `src/` | Landing page and web remote (TanStack Start, React, Tailwind) |
+| `pc-agent/` | Windows service in Go, plus the Inno Setup installer script |
+| `cloudflare-relay/` | Cloudflare Worker + Durable Object relay |
+| `.github/workflows/` | Builds and publishes `SilentPowerSetup.exe` on `v*` tags |
+| `capacitor.config.ts` | Android app wrapper config |
 
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Requires Node.js 22+.
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+git clone https://github.com/kllakm/silent-power-remote.git
+cd silent-power-remote
+npm install
 npm run dev
 ```
+
+Build and deploy the website to Cloudflare Workers:
+
+```sh
+npm run build
+npx wrangler deploy
+```
+
+Deploy the relay:
+
+```sh
+cd cloudflare-relay
+npm install
+npx wrangler deploy
+```
+
+Release a new Windows installer:
+
+```sh
+git tag v1.0.1
+git push origin v1.0.1
+```
+
+## Support the project
+
+SilentPower is free. If it's useful to you, consider buying me a coffee:
+
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://www.buymeacoffee.com/enufstyle)
+
+## License
+
+All rights reserved unless a license file is added.

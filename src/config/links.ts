@@ -12,3 +12,5 @@ export const RELEASES_URL = `https://github.com/${GITHUB_REPO}/releases`;
 
 /** Cloudflare relay used when the PC can't be reached directly on the local network. */
 export const RELAY_URL = "https://relay.kllakm.workers.dev";
+
+export const DONATE_URL = "https://www.buymeacoffee.com/enufstyle";

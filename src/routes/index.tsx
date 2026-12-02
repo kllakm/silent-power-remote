@@ -1,8 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { ArrowRight, ArrowUpRight, Power } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Coffee, Power } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ANDROID_APK_URL, GOOGLE_PLAY_URL, WINDOWS_SETUP_URL } from "@/config/links";
+import { ANDROID_APK_URL, DONATE_URL, GOOGLE_PLAY_URL, WINDOWS_SETUP_URL } from "@/config/links";
 import { hasPairingParams } from "@/lib/pcs";
 import { isNative } from "@/lib/wol";
 import { LiveDemo } from "@/components/landing/LiveDemo";
@@ -183,6 +183,22 @@ function Landing() {
                 />
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* Donate */}
+        <section id="donate" className="scroll-mt-12 border-t border-border py-24 sm:py-32">
+          <div className="mx-auto max-w-2xl px-5 text-center">
+            <Coffee className="mx-auto size-6 text-muted-foreground" strokeWidth={1.75} />
+            <h2 className="mt-6 text-3xl font-semibold tracking-[-0.03em] sm:text-5xl">Free, and staying that way.</h2>
+            <p className="mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-muted-foreground">
+              No ads, no accounts, no subscriptions. If SilentPower saves you a walk to your desk, you can support its development.
+            </p>
+            <Button asChild variant="outline" size="lg" className="mt-8 h-11 rounded-full px-6 text-[14px] font-medium">
+              <a href={DONATE_URL} target="_blank" rel="noopener noreferrer">
+                Buy me a coffee <ArrowUpRight className="size-4" />
+              </a>
+            </Button>
           </div>
         </section>
 
