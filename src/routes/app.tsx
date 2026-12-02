@@ -163,7 +163,7 @@ function Dashboard() {
                 pc={pc}
                 conn={status[pc.id]}
                 lastSeen={lastSeen[pc.id]}
-                swipe={settings.swipeEnabled ? { left: settings.swipeLeft, right: settings.swipeRight } : null}
+                swipe={settings.swipeEnabled ? { left: webSafe(settings.swipeLeft, native), right: webSafe(settings.swipeRight, native) } : null}
                 onSwipe={(a) => swiped(pc, a)}
               />
             ))}
@@ -177,7 +177,7 @@ function Dashboard() {
             </button>
             {settings.swipeEnabled && (
               <p className="pt-2 text-center text-xs text-muted-foreground">
-                Tip: swipe a PC right to {labelOf(settings.swipeRight)}, left to {labelOf(settings.swipeLeft)}.
+                Tip: swipe a PC right to {labelOf(webSafe(settings.swipeRight, native))}, left to {labelOf(webSafe(settings.swipeLeft, native))}.
               </p>
             )}
           </div>
@@ -244,6 +244,11 @@ function Dashboard() {
       </AlertDialog>
     </div>
   );
+}
+
+/** Waking needs the Android app, so browsers treat a wake swipe as off. */
+function webSafe(a: QuickAction, native: boolean): QuickAction {
+  return a === "wake" && !native ? "none" : a;
 }
 
 function labelOf(a: QuickAction) {

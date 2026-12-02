@@ -64,8 +64,9 @@ function SettingsPage() {
           />
           {settings.swipeEnabled && (
             <>
-              <Picker label="Swipe right" value={settings.swipeRight} onChange={(a) => update({ swipeRight: a })} />
-              <Picker label="Swipe left" value={settings.swipeLeft} onChange={(a) => update({ swipeLeft: a })} />
+              {!native && <p className="border-b border-border px-4 py-2.5 text-xs text-muted-foreground">Wake is available as a swipe action in the Android app.</p>}
+              <Picker label="Swipe right" value={settings.swipeRight} native={native} onChange={(a) => update({ swipeRight: a })} />
+              <Picker label="Swipe left" value={settings.swipeLeft} native={native} onChange={(a) => update({ swipeLeft: a })} />
             </>
           )}
         </Section>
@@ -119,12 +120,12 @@ function Toggle({
   );
 }
 
-function Picker({ label, value, onChange }: { label: string; value: QuickAction; onChange: (a: QuickAction) => void }) {
+function Picker({ label, value, native, onChange }: { label: string; value: QuickAction; native: boolean; onChange: (a: QuickAction) => void }) {
   return (
     <div className="border-b border-border px-4 py-3.5 last:border-0">
       <p className="text-sm">{label}</p>
-      <div className="mt-2.5 grid grid-cols-6 gap-1.5" role="radiogroup" aria-label={label}>
-        {CHOICES.map((a) => {
+      <div className={`mt-2.5 grid gap-1.5 ${native ? "grid-cols-6" : "grid-cols-5"}`} role="radiogroup" aria-label={label}>
+        {CHOICES.filter((a) => native || a !== "wake").map((a) => {
           const m = a === "none" ? null : ACTION_META[a];
           const on = a === value;
           return (

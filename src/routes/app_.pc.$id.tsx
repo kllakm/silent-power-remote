@@ -152,8 +152,14 @@ function PCDetail() {
                 );
               })}
             </div>
-            <Button className="mt-2.5 h-12 w-full rounded-xl text-[15px]" disabled={busy} onClick={() => go("wake")}>
+            <Button
+              variant={native ? "default" : "secondary"}
+              className="mt-2.5 h-12 w-full rounded-xl text-[15px]"
+              disabled={busy}
+              onClick={() => go("wake")}
+            >
               <ACTION_META.wake.icon /> Wake PC
+              {!native && <span className="text-xs font-normal text-muted-foreground">· Android app only</span>}
             </Button>
           </div>
         </Section>

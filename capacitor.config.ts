@@ -12,6 +12,8 @@ const config: CapacitorConfig = {
   },
   plugins: {
     CapacitorHttp: { enabled: true },
+    // Keeps the branded splash up until the remote has rendered, then fades it out.
+    SplashScreen: { launchShowDuration: 800, launchAutoHide: true, launchFadeOutDuration: 250, backgroundColor: "#0A0A0A", showSpinner: false },
   },
 };
 

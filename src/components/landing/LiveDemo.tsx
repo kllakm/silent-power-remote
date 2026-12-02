@@ -1,5 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, Lock, Moon, MoreVertical, Power, RotateCcw, Zap } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Lock,
+  Moon,
+  MoreVertical,
+  Plus,
+  Power,
+  RotateCcw,
+  Settings,
+  Zap,
+} from "lucide-react";
 import { WindowsLogo } from "@/components/remote/logos";
 
 type State = "on" | "shutdown" | "off" | "restart" | "sleep" | "lock";
@@ -15,6 +26,7 @@ const log: Record<string, string> = {
 /** Interactive marketing demo: the phone controls a simulated monitor. */
 export function LiveDemo() {
   const [state, setState] = useState<State>("on");
+  const [view, setView] = useState<"list" | "detail">("detail");
   const [line, setLine] = useState<{ text: string; ms: number } | null>(null);
   const timers = useRef<number[]>([]);
 
@@ -56,16 +68,24 @@ export function LiveDemo() {
           <div className="rounded-[18px] border border-border bg-card p-2.5 shadow-[0_40px_120px_-40px_rgb(0_0_0/0.9)]">
             <div className="relative aspect-[16/10] overflow-hidden rounded-[10px] bg-black">
               {state !== "off" && (
-                <div className={`absolute inset-0 origin-center ${state === "shutdown" ? "animate-collapse" : ""}`}>
+                <div
+                  className={`absolute inset-0 origin-center ${state === "shutdown" ? "animate-collapse" : ""}`}
+                >
                   <div
                     className={`absolute inset-0 bg-wallpaper transition-[opacity,filter] duration-[1400ms] ${
-                      asleep ? "opacity-0" : state === "restart" ? "opacity-0 duration-300" : "opacity-100"
+                      asleep
+                        ? "opacity-0"
+                        : state === "restart"
+                          ? "opacity-0 duration-300"
+                          : "opacity-100"
                     } ${state === "lock" ? "blur-md scale-105" : ""}`}
                   />
                   {state === "lock" && (
                     <div className="absolute inset-0 grid place-items-center text-center text-foreground animate-rise">
                       <div>
-                        <p className="text-5xl font-semibold tracking-[-0.04em] tabular-nums sm:text-7xl">9:41</p>
+                        <p className="text-5xl font-semibold tracking-[-0.04em] tabular-nums sm:text-7xl">
+                          9:41
+                        </p>
                         <p className="mt-2 text-sm text-foreground/70">Locked from your phone</p>
                       </div>
                     </div>
@@ -90,7 +110,8 @@ export function LiveDemo() {
         <div className="mx-auto mt-8 flex h-6 max-w-2xl items-center justify-center gap-3 font-mono text-xs text-muted-foreground">
           {line ? (
             <span key={line.text + line.ms} className="animate-rise">
-              <span className="text-success">200</span> {line.text} <span className="text-foreground/40">· {line.ms} ms · LAN</span>
+              <span className="text-success">200</span> {line.text}{" "}
+              <span className="text-foreground/40">· {line.ms} ms · LAN</span>
             </span>
           ) : (
             <span>Try the remote →</span>
@@ -101,55 +122,131 @@ export function LiveDemo() {
       {/* Phone */}
       <div className="mx-auto w-full max-w-[300px]">
         <div className="rounded-[46px] border border-border bg-card p-2.5 shadow-[0_40px_100px_-30px_rgb(0_0_0/0.9)]">
-          <div className="rounded-[38px] bg-background px-4 pb-5 pt-3">
+          <div className="rounded-[38px] bg-background px-4 pb-5 pt-3 min-h-[470px]">
             <div className="mx-auto mb-5 h-6 w-24 rounded-full bg-black" />
-            <div className="grid grid-cols-[1.5rem_minmax(0,1fr)_1.5rem] items-center border-b border-border pb-2.5">
-              <ChevronLeft className="size-4 text-muted-foreground" />
-              <p className="text-center text-[13px] font-semibold tracking-tight">Studio PC</p>
-              <MoreVertical className="size-4 justify-self-end text-muted-foreground" />
-            </div>
-            <div className="mt-3 rounded-2xl border border-border bg-card p-3">
-              <div className="flex items-center gap-2.5">
-                <span className="grid size-9 place-items-center rounded-xl bg-secondary">
-                  <WindowsLogo className="size-4" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold">Studio PC</p>
-                  <p className="text-[10px] text-muted-foreground">Windows · last seen {isOff ? "1 min ago" : "now"}</p>
+            {view === "list" ? (
+              <>
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center border-b border-border pb-2.5">
+                  <p className="text-[13px] font-semibold tracking-tight">SilentPower</p>
+                  <span className="flex gap-2.5 text-muted-foreground">
+                    <Plus className="size-4" />
+                    <Settings className="size-4" />
+                  </span>
                 </div>
-                <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                  <span className={`size-1.5 rounded-full ${isOff ? "bg-destructive" : asleep ? "bg-amber" : "bg-success"}`} />
-                  {isOff ? "Offline" : asleep ? "Asleep" : "Online"}
-                </span>
-              </div>
-            </div>
-            <p className="mb-1.5 mt-4 px-1 text-[9px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Controls</p>
-            <div className="rounded-2xl border border-border bg-card p-2.5">
-              <div className="grid grid-cols-2 gap-2">
-                {buttons.map((b) => (
-                  <button
-                    key={b.a}
-                    type="button"
-                    disabled={isOff}
-                    onClick={() => fire(b.a)}
-                    className={`flex flex-col items-center gap-1.5 rounded-2xl bg-secondary py-3.5 text-[11px] font-medium transition-[transform,background-color] active:scale-95 enabled:hover:bg-accent disabled:opacity-35 ${
-                      b.a === "shutdown" ? "text-destructive" : ""
-                    }`}
-                  >
-                    <b.icon className="size-4" />
-                    {b.label}
+                <div className="mt-3 flex gap-1 text-[10px] font-medium">
+                  <span className="rounded-full bg-primary px-2.5 py-1 text-primary-foreground">
+                    All 2
+                  </span>
+                  <span className="rounded-full bg-secondary px-2.5 py-1 text-muted-foreground">
+                    Online {isOff ? 0 : 1}
+                  </span>
+                  <span className="rounded-full bg-secondary px-2.5 py-1 text-muted-foreground">
+                    Offline {isOff ? 2 : 1}
+                  </span>
+                </div>
+                <div className="mt-3 space-y-2">
+                  {[
+                    {
+                      name: "Studio PC",
+                      dot: `${isOff ? "bg-destructive" : asleep ? "bg-amber" : "bg-success"}`,
+                      status: isOff ? "Offline" : asleep ? "Asleep" : "Online",
+                      seen: isOff ? "1 min ago" : "now",
+                      open: true,
+                    },
+                    {
+                      name: "Office",
+                      dot: "bg-destructive",
+                      status: "Offline",
+                      seen: "2 h ago",
+                      open: false,
+                    },
+                  ].map((r) => (
+                    <button
+                      key={r.name}
+                      type="button"
+                      onClick={() => r.open && setView("detail")}
+                      className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 rounded-2xl border border-border bg-card p-2.5 text-left transition-transform active:scale-[0.98]"
+                    >
+                      <span className="grid size-8 place-items-center rounded-lg bg-secondary">
+                        <WindowsLogo className="size-3.5" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-[12px] font-semibold">{r.name}</span>
+                        <span className="block text-[9px] text-muted-foreground">
+                          Last seen {r.seen}
+                        </span>
+                      </span>
+                      <span className="flex items-center gap-1 text-[9px] text-muted-foreground">
+                        <span className={`size-1.5 rounded-full ${r.dot}`} />
+                        {r.status}
+                        <ChevronRight className="size-3" />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-4 text-center text-[9px] text-muted-foreground">
+                  Swipe a PC for quick actions · tap to open
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="grid grid-cols-[1.5rem_minmax(0,1fr)_1.5rem] items-center border-b border-border pb-2.5">
+                  <button type="button" aria-label="Back to PCs" onClick={() => setView("list")}>
+                    <ChevronLeft className="size-4 text-muted-foreground" />
                   </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={() => fire("wake")}
-                disabled={!isOff && !asleep}
-                className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-2xl bg-primary py-3 text-[12px] font-semibold text-primary-foreground transition-[transform,opacity] active:scale-95 disabled:opacity-35"
-              >
-                <Zap className="size-3.5" /> Wake PC
-              </button>
-            </div>
+                  <p className="text-center text-[13px] font-semibold tracking-tight">Studio PC</p>
+                  <MoreVertical className="size-4 justify-self-end text-muted-foreground" />
+                </div>
+                <div className="mt-3 rounded-2xl border border-border bg-card p-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="grid size-9 place-items-center rounded-xl bg-secondary">
+                      <WindowsLogo className="size-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold">Studio PC</p>
+                      <p className="text-[10px] text-muted-foreground">
+                        Windows · last seen {isOff ? "1 min ago" : "now"}
+                      </p>
+                    </div>
+                    <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                      <span
+                        className={`size-1.5 rounded-full ${isOff ? "bg-destructive" : asleep ? "bg-amber" : "bg-success"}`}
+                      />
+                      {isOff ? "Offline" : asleep ? "Asleep" : "Online"}
+                    </span>
+                  </div>
+                </div>
+                <p className="mb-1.5 mt-4 px-1 text-[9px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                  Controls
+                </p>
+                <div className="rounded-2xl border border-border bg-card p-2.5">
+                  <div className="grid grid-cols-2 gap-2">
+                    {buttons.map((b) => (
+                      <button
+                        key={b.a}
+                        type="button"
+                        disabled={isOff}
+                        onClick={() => fire(b.a)}
+                        className={`flex flex-col items-center gap-1.5 rounded-2xl bg-secondary py-3.5 text-[11px] font-medium transition-[transform,background-color] active:scale-95 enabled:hover:bg-accent disabled:opacity-35 ${
+                          b.a === "shutdown" ? "text-destructive" : ""
+                        }`}
+                      >
+                        <b.icon className="size-4" />
+                        {b.label}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => fire("wake")}
+                    disabled={!isOff && !asleep}
+                    className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-2xl bg-primary py-3 text-[12px] font-semibold text-primary-foreground transition-[transform,opacity] active:scale-95 disabled:opacity-35"
+                  >
+                    <Zap className="size-3.5" /> Wake PC
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       </div>
