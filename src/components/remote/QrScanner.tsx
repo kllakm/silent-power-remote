@@ -18,7 +18,14 @@ export function QrScanner({ onResult }: { onResult: (text: string) => void }) {
         scanner = s;
         await s.start(
           { facingMode: "environment" },
-          { fps: 10, qrbox: { width: 230, height: 230 } },
+          {
+            fps: 10,
+            aspectRatio: 1,
+            qrbox: (w: number, h: number) => {
+              const size = Math.floor(Math.min(w, h) * 0.7);
+              return { width: size, height: size };
+            },
+          },
           (text) => {
             if (done.current) return;
             done.current = true;
@@ -38,7 +45,7 @@ export function QrScanner({ onResult }: { onResult: (text: string) => void }) {
 
   return (
     <div>
-      <div id="qr-reader" className="aspect-square w-full overflow-hidden rounded-xl bg-muted" />
+      <div id="qr-reader" className="aspect-square w-full overflow-hidden rounded-xl bg-muted [&_video]:!h-full [&_video]:!w-full [&_video]:object-cover" />
       {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
     </div>
   );
