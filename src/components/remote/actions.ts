@@ -1,0 +1,51 @@
+import { Lock, Moon, Power, RotateCcw, Zap } from "lucide-react";
+import { toast } from "sonner";
+import { sendPower, type PairedPC } from "@/lib/pcs";
+import { sendWakeOnLan } from "@/lib/wol";
+import type { QuickAction } from "@/lib/settings";
+
+export const ACTION_META: Record<Exclude<QuickAction, "none">, { label: string; icon: typeof Power }> = {
+  wake: { label: "Wake", icon: Zap },
+  sleep: { label: "Sleep", icon: Moon },
+  shutdown: { label: "Shut Down", icon: Power },
+  restart: { label: "Restart", icon: RotateCcw },
+  lock: { label: "Lock", icon: Lock },
+};
+
+export async function tapFeedback(enabled: boolean): Promise<void> {
+  if (!enabled) return;
+  try {
+    const { Capacitor } = await import("@capacitor/core");
+    if (!Capacitor.isNativePlatform()) return;
+    const { Haptics, ImpactStyle } = await import("@capacitor/haptics");
+    await Haptics.impact({ style: ImpactStyle.Medium });
+  } catch {
+    /* no haptics available */
+  }
+}
+
+/** Runs an action and reports the outcome with a toast. */
+export async function runAction(pc: PairedPC, action: Exclude<QuickAction, "none">, native: boolean): Promise<void> {
+  const label = ACTION_META[action].label;
+  if (action === "wake") {
+    if (!native) {
+      toast.error("Waking needs the Android app", {
+        description: "Browsers can't send the wake signal across your Wi-Fi.",
+      });
+      return;
+    }
+    try {
+      await sendWakeOnLan(pc.mac);
+      toast.success(`Wake signal sent to ${pc.name}`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't send the wake signal.");
+    }
+    return;
+  }
+  try {
+    const via = await sendPower(pc, action);
+    toast.success(`${label} sent to ${pc.name}${via === "cloud" ? " via Cloud" : ""}`);
+  } catch (e) {
+    toast.error(e instanceof Error && e.message !== "Failed to fetch" ? e.message : `Couldn't reach ${pc.name}.`);
+  }
+}

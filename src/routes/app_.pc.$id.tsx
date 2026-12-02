@@ -1,0 +1,246 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Copy, MoreVertical, Pencil, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { AppBar, Section } from "@/components/remote/AppBar";
+import { StatusPill } from "@/components/remote/PCRow";
+import { WindowsLogo } from "@/components/remote/logos";
+import { ACTION_META, runAction, tapFeedback } from "@/components/remote/actions";
+import { useStatuses } from "@/components/remote/use-statuses";
+import { useRemoteSettings } from "@/components/remote/use-settings";
+import { loadPCs, savePCs, type PairedPC, type PowerAction } from "@/lib/pcs";
+import { formatLastSeen, needsConfirm, type QuickAction } from "@/lib/settings";
+
+export const Route = createFileRoute("/app_/pc/$id")({
+  head: () => ({
+    meta: [
+      { title: "PC — SilentPower" },
+      { name: "description", content: "Status, controls and connection details for one paired PC." },
+      { property: "og:title", content: "SilentPower Remote" },
+      { property: "og:description", content: "Status, controls and connection details for one paired PC." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: PCDetail,
+});
+
+const GRID: PowerAction[] = ["shutdown", "restart", "sleep", "lock"];
+
+function PCDetail() {
+  const { id } = Route.useParams();
+  const navigate = useNavigate();
+  const [pc, setPc] = useState<PairedPC | null | undefined>(undefined);
+  const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState<Exclude<QuickAction, "none"> | null>(null);
+  const [renaming, setRenaming] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const { settings, native } = useRemoteSettings();
+  const { status, lastSeen } = useStatuses(pc ? [pc] : []);
+
+  useEffect(() => setPc(loadPCs().find((p) => p.id === id) ?? null), [id]);
+
+  if (pc === undefined) return <AppBar title="" back />;
+  if (pc === null)
+    return (
+      <div className="min-h-screen">
+        <AppBar title="Not found" back />
+        <p className="px-6 py-16 text-center text-sm text-muted-foreground">
+          This PC isn't paired on this device. <Link to="/app" className="text-link">Back to your PCs</Link>
+        </p>
+      </div>
+    );
+
+  const conn = status[pc.id];
+  const go = async (action: Exclude<QuickAction, "none">) => {
+    void tapFeedback(settings.haptics);
+    if (needsConfirm(action, settings) && confirm !== action) return setConfirm(action);
+    setConfirm(null);
+    setBusy(true);
+    await runAction(pc, action, native);
+    setBusy(false);
+  };
+
+  const save = (next: PairedPC) => {
+    savePCs(loadPCs().map((p) => (p.id === next.id ? next : p)));
+    setPc(next);
+  };
+
+  const copy = async (label: string, value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success(`${label} copied`);
+    } catch {
+      toast.error("Couldn't copy.");
+    }
+  };
+
+  const info: [string, string][] = [
+    ["IP address", pc.ip],
+    ["Port", String(pc.port)],
+    ["MAC address", pc.mac || "Not set"],
+    ["PC ID", pc.id],
+  ];
+
+  return (
+    <div className="min-h-screen pb-[env(safe-area-inset-bottom)]">
+      <AppBar
+        title={pc.name}
+        back
+        actions={
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="icon" variant="ghost" className="rounded-full" aria-label="More options">
+                <MoreVertical className="size-5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => setRenaming(true)}>
+                <Pencil /> Rename
+              </DropdownMenuItem>
+              <DropdownMenuItem className="text-destructive" onSelect={() => setRemoving(true)}>
+                <Trash2 /> Remove PC
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        }
+      />
+
+      <main className="mx-auto max-w-xl px-4 pb-10">
+        <div className="mt-5 flex items-center gap-4 rounded-2xl border border-border bg-card p-4">
+          <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-secondary">
+            <WindowsLogo className="size-6" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-lg font-semibold">{pc.name}</p>
+            <p className="text-xs text-muted-foreground">Windows · last seen {formatLastSeen(lastSeen[pc.id]).toLowerCase()}</p>
+          </div>
+          <StatusPill conn={conn} />
+        </div>
+
+        <Section title="Controls">
+          <div className="p-3">
+            <div className="grid grid-cols-2 gap-2.5">
+              {GRID.map((a) => {
+                const m = ACTION_META[a];
+                return (
+                  <Button
+                    key={a}
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => go(a)}
+                    className={`h-[76px] flex-col gap-1.5 rounded-xl text-[13px] font-medium ${a === "shutdown" ? "text-destructive" : ""}`}
+                  >
+                    <m.icon className="size-5" />
+                    {m.label}
+                  </Button>
+                );
+              })}
+            </div>
+            <Button className="mt-2.5 h-12 w-full rounded-xl text-[15px]" disabled={busy} onClick={() => go("wake")}>
+              <ACTION_META.wake.icon /> Wake PC
+            </Button>
+          </div>
+        </Section>
+
+        <Section title="Connection">
+          <Row label="Remote control" value={conn?.online ? (conn.mode === "lan" ? "Local Wi-Fi" : "Cloud relay") : "Unavailable"} />
+          <Row label="Wake-on-LAN" value={native ? (pc.mac ? "Local Wi-Fi" : "Needs MAC address") : "Android app only"} />
+        </Section>
+
+        <Section title="Technical information">
+          {info.map(([label, value]) => (
+            <div key={label} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border px-4 py-3 last:border-0">
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground">{label}</p>
+                <p className="truncate font-mono text-sm">{value}</p>
+              </div>
+              <Button size="icon" variant="ghost" aria-label={`Copy ${label}`} onClick={() => copy(label, value)}>
+                <Copy className="size-4" />
+              </Button>
+            </div>
+          ))}
+        </Section>
+      </main>
+
+      <AlertDialog open={confirm !== null} onOpenChange={(o) => !o && setConfirm(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {confirm && ACTION_META[confirm].label} {pc.name}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>Unsaved work on the PC may be lost.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => confirm && go(confirm)}>{confirm && ACTION_META[confirm].label}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={removing} onOpenChange={setRemoving}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove {pc.name}?</AlertDialogTitle>
+            <AlertDialogDescription>You'll need to scan its QR code again to control it from this device.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                savePCs(loadPCs().filter((p) => p.id !== pc.id));
+                navigate({ to: "/app" });
+              }}
+            >
+              Remove
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <Dialog open={renaming} onOpenChange={setRenaming}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Rename PC</DialogTitle>
+          </DialogHeader>
+          <form
+            className="grid gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const name = String(new FormData(e.currentTarget).get("name") ?? "").trim();
+              if (name) save({ ...pc, name });
+              setRenaming(false);
+            }}
+          >
+            <Input name="name" defaultValue={pc.name} aria-label="PC name" autoFocus />
+            <Button type="submit">Save</Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 text-sm last:border-0">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="font-medium">{value}</span>
+    </div>
+  );
+}

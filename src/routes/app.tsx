@@ -1,11 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Coffee, Lock, Moon, Plus, Power, QrCode, RotateCcw, Trash2, Zap } from "lucide-react";
+import { Coffee, Keyboard, Plus, QrCode, Settings } from "lucide-react";
+import { DONATE_URL } from "@/config/links";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,24 +19,22 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { QrScanner } from "@/components/remote/QrScanner";
-import {
-  DEFAULT_PORT,
-  loadPCs,
-  normalizeMac,
-  pcFromParams,
-  pcFromQrText,
-  ping,
-  savePCs,
-  sendPower,
-  upsertPC,
-  type PairedPC,
-  type PingResult,
-  type PowerAction,
-} from "@/lib/pcs";
-import { isNative, sendWakeOnLan } from "@/lib/wol";
-import { DONATE_URL } from "@/config/links";
+import { AppBar } from "@/components/remote/AppBar";
+import { PCRow } from "@/components/remote/PCRow";
+import { ACTION_META, runAction, tapFeedback } from "@/components/remote/actions";
+import { useStatuses } from "@/components/remote/use-statuses";
+import { useRemoteSettings } from "@/components/remote/use-settings";
+import { DEFAULT_PORT, loadPCs, normalizeMac, pcFromParams, pcFromQrText, savePCs, upsertPC, type PairedPC } from "@/lib/pcs";
+import { needsConfirm, type QuickAction } from "@/lib/settings";
+
+type Filter = "all" | "online" | "offline";
+const FILTERS: Filter[] = ["all", "online", "offline"];
 
 export const Route = createFileRoute("/app")({
+  validateSearch: (search: Record<string, unknown>): { filter?: Filter } => {
+    const f = search["filter"];
+    return f === "online" || f === "offline" ? { filter: f } : {};
+  },
   head: () => ({
     meta: [
       { title: "Remote — SilentPower" },
@@ -48,18 +48,14 @@ export const Route = createFileRoute("/app")({
   component: Dashboard,
 });
 
-const actions: { action: PowerAction; label: string; icon: typeof Power; confirm: boolean }[] = [
-  { action: "shutdown", label: "Shut Down", icon: Power, confirm: true },
-  { action: "restart", label: "Restart", icon: RotateCcw, confirm: true },
-  { action: "sleep", label: "Sleep", icon: Moon, confirm: false },
-  { action: "lock", label: "Lock", icon: Lock, confirm: false },
-];
-
 function Dashboard() {
+  const filter = Route.useSearch().filter ?? "all";
   const [pcs, setPcs] = useState<PairedPC[]>([]);
-  const [native, setNative] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
+  const [pending, setPending] = useState<{ pc: PairedPC; action: Exclude<QuickAction, "none"> } | null>(null);
+  const { settings, native } = useRemoteSettings();
+  const { status, lastSeen } = useStatuses(pcs);
 
   const addPC = useCallback((pc: PairedPC) => {
     const next = upsertPC(loadPCs(), pc);
@@ -70,7 +66,6 @@ function Dashboard() {
 
   useEffect(() => {
     setPcs(loadPCs());
-    isNative().then(setNative);
     const params = new URLSearchParams(window.location.search);
     if (params.get("id") && params.get("token")) {
       const pc = pcFromParams(params);
@@ -79,12 +74,6 @@ function Dashboard() {
       window.history.replaceState(null, "", window.location.pathname);
     }
   }, [addPC]);
-
-  const removePC = (id: string) => {
-    const next = loadPCs().filter((p) => p.id !== id);
-    savePCs(next);
-    setPcs(next);
-  };
 
   const donate = async () => {
     try {
@@ -95,53 +84,113 @@ function Dashboard() {
     }
   };
 
+  const swiped = (pc: PairedPC, action: Exclude<QuickAction, "none">) => {
+    void tapFeedback(settings.haptics);
+    if (needsConfirm(action, settings)) setPending({ pc, action });
+    else void runAction(pc, action, native);
+  };
+
+  const shown = pcs.filter((pc) => {
+    if (filter === "all") return true;
+    const online = status[pc.id]?.online === true;
+    return filter === "online" ? online : !online;
+  });
+  const count = (f: Filter) => (f === "all" ? pcs.length : pcs.filter((p) => (status[p.id]?.online === true) === (f === "online")).length);
+
   return (
-    <div className="safe-area min-h-screen">
-      <div className="mx-auto max-w-xl px-4 pb-10">
-        <header className="flex items-center justify-between py-5">
-          <h1 className="flex items-center gap-2 text-[17px] font-semibold tracking-tight">
-            <Power className="size-4" strokeWidth={2.5} />
-            Remote
-          </h1>
-          <div className="flex gap-2">
-            <Button size="sm" variant="ghost" className="rounded-full" onClick={() => setManualOpen(true)}>
-              <Plus /> Manual
+    <div className="min-h-screen pb-[env(safe-area-inset-bottom)]">
+      <AppBar
+        title="SilentPower"
+        actions={
+          <>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="icon" variant="ghost" className="rounded-full" aria-label="Add a PC">
+                  <Plus className="size-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => setScanOpen(true)}>
+                  <QrCode /> Scan QR code
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setManualOpen(true)}>
+                  <Keyboard /> Enter details manually
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button size="icon" variant="ghost" className="rounded-full" aria-label="Settings" asChild>
+              <Link to="/app/settings">
+                <Settings className="size-5" />
+              </Link>
             </Button>
-            <Button size="sm" className="rounded-full" onClick={() => setScanOpen(true)}>
-              <QrCode /> Scan QR
-            </Button>
-          </div>
-        </header>
+          </>
+        }
+      />
+
+      <main className="mx-auto max-w-xl px-4 pb-10">
+        {pcs.length > 0 && (
+          <nav className="mt-4 flex gap-1.5" aria-label="Filter PCs">
+            {FILTERS.map((f) => (
+              <Link
+                key={f}
+                to="/app"
+                search={f === "all" ? {} : { filter: f }}
+                replace
+                className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium capitalize transition-colors ${
+                  filter === f ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {f} <span className="opacity-60">{count(f)}</span>
+              </Link>
+            ))}
+          </nav>
+        )}
 
         {pcs.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border p-10 text-center">
+          <div className="mt-6 rounded-2xl border border-dashed border-border p-10 text-center">
             <QrCode className="mx-auto size-10 text-muted-foreground" />
             <h2 className="mt-4 font-semibold">No PCs paired yet</h2>
             <p className="mt-1 text-sm text-muted-foreground">Install the Windows service, then scan the QR code it shows.</p>
-            <Button className="mt-6" onClick={() => setScanOpen(true)}>
+            <Button className="mt-6 rounded-full" onClick={() => setScanOpen(true)}>
               <QrCode /> Scan QR code
             </Button>
           </div>
         ) : (
-          <div className="space-y-4">
-            {pcs.map((pc) => (
-              <PCCard key={pc.id} pc={pc} native={native} onRemove={() => removePC(pc.id)} />
+          <div className="mt-4 space-y-3">
+            {shown.map((pc) => (
+              <PCRow
+                key={pc.id}
+                pc={pc}
+                conn={status[pc.id]}
+                lastSeen={lastSeen[pc.id]}
+                swipe={settings.swipeEnabled ? { left: settings.swipeLeft, right: settings.swipeRight } : null}
+                onSwipe={(a) => swiped(pc, a)}
+              />
             ))}
+            {shown.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">No {filter} PCs right now.</p>}
+            <button
+              type="button"
+              onClick={() => setScanOpen(true)}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-border py-4 text-sm text-muted-foreground hover:text-foreground"
+            >
+              <Plus className="size-4" /> Add PC
+            </button>
+            {settings.swipeEnabled && (
+              <p className="pt-2 text-center text-xs text-muted-foreground">
+                Tip: swipe a PC right to {labelOf(settings.swipeRight)}, left to {labelOf(settings.swipeLeft)}.
+              </p>
+            )}
           </div>
         )}
 
-        <footer className="mt-10 flex justify-center">
-          {native ? (
+        {native && (
+          <footer className="mt-10 flex justify-center">
             <Button variant="ghost" className="rounded-full text-muted-foreground" onClick={donate}>
               <Coffee /> Buy me a coffee
             </Button>
-          ) : (
-            <Link to="/" hash="download" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
-              <ArrowLeft className="size-3" /> Get the Windows service & Android app
-            </Link>
-          )}
-        </footer>
-      </div>
+          </footer>
+        )}
+      </main>
 
       <Dialog open={scanOpen} onOpenChange={setScanOpen}>
         <DialogContent>
@@ -171,106 +220,12 @@ function Dashboard() {
           setManualOpen(false);
         }}
       />
-    </div>
-  );
-}
 
-function PCCard({ pc, native, onRemove }: { pc: PairedPC; native: boolean; onRemove: () => void }) {
-  const [conn, setConn] = useState<PingResult | null>(null);
-  const online = conn?.online ?? null;
-  const [busy, setBusy] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState<PowerAction | null>(null);
-  const [wakeInfo, setWakeInfo] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    const check = () => ping(pc).then((r) => alive && setConn(r));
-    check();
-    const t = setInterval(check, 3000);
-    return () => {
-      alive = false;
-      clearInterval(t);
-    };
-  }, [pc]);
-
-  const run = async (action: PowerAction) => {
-    setBusy(action);
-    try {
-      const via = await sendPower(pc, action);
-      toast.success(`${actions.find((a) => a.action === action)?.label} sent to ${pc.name}${via === "cloud" ? " via Cloud" : ""}`);
-    } catch (e) {
-      toast.error(e instanceof Error && e.message !== "Failed to fetch" ? e.message : `Couldn't reach ${pc.name}.`);
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const wake = async () => {
-    if (!native) return setWakeInfo(true);
-    setBusy("wake");
-    try {
-      await sendWakeOnLan(pc.mac);
-      toast.success(`Wake signal sent to ${pc.name}`);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn't send the wake signal.");
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const status = online === null ? "Checking…" : online ? "Online" : "Offline";
-  const confirmLabel = actions.find((a) => a.action === confirm)?.label ?? "";
-
-  return (
-    <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-        <div className="min-w-0">
-          <h2 className="truncate text-lg font-semibold">{pc.name}</h2>
-          <p className="truncate font-mono text-xs text-muted-foreground">
-            {pc.ip}:{pc.port}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {online && conn && (
-            <span className="rounded-md bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-              {conn.mode === "lan" ? "LAN" : "Cloud"}
-            </span>
-          )}
-          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span
-              className={`size-2 rounded-full ${online ? "bg-success" : online === false ? "bg-destructive" : "bg-muted-foreground"}`}
-            />
-            {status}
-          </span>
-          <Button size="icon" variant="ghost" aria-label={`Remove ${pc.name}`} onClick={onRemove}>
-            <Trash2 />
-          </Button>
-        </div>
-      </div>
-
-      <div className="mt-5 grid grid-cols-2 gap-3">
-        {actions.map((a) => (
-          <Button
-            key={a.action}
-            variant="secondary"
-            className={`h-[72px] flex-col gap-1.5 rounded-xl text-[13px] font-medium ${a.action === "shutdown" ? "text-destructive" : ""}`}
-            disabled={busy !== null}
-            onClick={() => (a.confirm ? setConfirm(a.action) : run(a.action))}
-          >
-            <a.icon className="size-5" />
-            {a.label}
-          </Button>
-        ))}
-      </div>
-      <Button className="mt-3 h-12 w-full rounded-xl text-[15px]" disabled={busy !== null} onClick={wake}>
-        <Zap /> Wake PC
-      </Button>
-
-      <AlertDialog open={confirm !== null} onOpenChange={(o) => !o && setConfirm(null)}>
+      <AlertDialog open={pending !== null} onOpenChange={(o) => !o && setPending(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {confirmLabel} {pc.name}?
+              {pending && ACTION_META[pending.action].label} {pending?.pc.name}?
             </AlertDialogTitle>
             <AlertDialogDescription>Unsaved work on the PC may be lost.</AlertDialogDescription>
           </AlertDialogHeader>
@@ -278,34 +233,21 @@ function PCCard({ pc, native, onRemove }: { pc: PairedPC; native: boolean; onRem
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
-                if (confirm) run(confirm);
-                setConfirm(null);
+                if (pending) void runAction(pending.pc, pending.action, native);
+                setPending(null);
               }}
             >
-              {confirmLabel}
+              {pending && ACTION_META[pending.action].label}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      <Dialog open={wakeInfo} onOpenChange={setWakeInfo}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Wake needs the Android app</DialogTitle>
-            <DialogDescription>
-              Turning a PC on requires sending a "magic packet" across your Wi-Fi, which web browsers can't do. Install the Android app to
-              wake {pc.name}.
-            </DialogDescription>
-          </DialogHeader>
-          <Button asChild>
-            <Link to="/" hash="download">
-              Get the Android app
-            </Link>
-          </Button>
-        </DialogContent>
-      </Dialog>
-    </section>
+    </div>
   );
+}
+
+function labelOf(a: QuickAction) {
+  return a === "none" ? "do nothing" : ACTION_META[a].label.toLowerCase();
 }
 
 function ManualPairDialog({

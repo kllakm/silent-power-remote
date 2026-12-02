@@ -42,3 +42,5 @@ use the editor.
 - Windows Start-menu shortcuts reference separate installed ICO files rather than executable icon indexes, so pairing and reset remain visually distinct across upgrades.
 - New relay identities use `sp2_` plus SHA-256 of the UTF-8 hex pairing token; verify this binding before first registration in a storage transaction, while accepting already-stored legacy credentials unchanged, to prevent ID-only room claiming without invalidating existing pairings.
 - Keep agent identity generation in a platform-neutral Go file so its security and compatibility rules can be tested without Windows.
+- Remote screens live at `/app` (list), `/app/pc/$id` and `/app/settings` as non-nested routes (`app_.*`); settings and last-seen times stay in localStorage (`remote_settings`, `pc_last_seen`) to keep the app account-free.
+- The landing page `LiveDemo` phone mirrors the remote's PC detail screen; update it whenever that layout changes.

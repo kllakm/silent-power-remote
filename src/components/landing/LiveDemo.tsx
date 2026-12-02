@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Lock, Moon, Power, RotateCcw, Zap } from "lucide-react";
+import { ChevronLeft, Lock, Moon, MoreVertical, Power, RotateCcw, Zap } from "lucide-react";
+import { WindowsLogo } from "@/components/remote/logos";
 
 type State = "on" | "shutdown" | "off" | "restart" | "sleep" | "lock";
 
@@ -102,22 +103,29 @@ export function LiveDemo() {
         <div className="rounded-[46px] border border-border bg-card p-2.5 shadow-[0_40px_100px_-30px_rgb(0_0_0/0.9)]">
           <div className="rounded-[38px] bg-background px-4 pb-5 pt-3">
             <div className="mx-auto mb-5 h-6 w-24 rounded-full bg-black" />
-            <div className="flex items-baseline justify-between px-1">
-              <p className="text-lg font-semibold tracking-tight">Remote</p>
-              <p className="text-[11px] text-muted-foreground">1 PC</p>
+            <div className="grid grid-cols-[1.5rem_minmax(0,1fr)_1.5rem] items-center border-b border-border pb-2.5">
+              <ChevronLeft className="size-4 text-muted-foreground" />
+              <p className="text-center text-[13px] font-semibold tracking-tight">Studio PC</p>
+              <MoreVertical className="size-4 justify-self-end text-muted-foreground" />
             </div>
-            <div className="mt-3 rounded-3xl bg-card p-4">
-              <div className="flex items-center justify-between">
-                <div>
+            <div className="mt-3 rounded-2xl border border-border bg-card p-3">
+              <div className="flex items-center gap-2.5">
+                <span className="grid size-9 place-items-center rounded-xl bg-secondary">
+                  <WindowsLogo className="size-4" />
+                </span>
+                <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold">Studio PC</p>
-                  <p className="font-mono text-[10px] text-muted-foreground">192.168.1.24</p>
+                  <p className="text-[10px] text-muted-foreground">Windows · last seen {isOff ? "1 min ago" : "now"}</p>
                 </div>
                 <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                   <span className={`size-1.5 rounded-full ${isOff ? "bg-destructive" : asleep ? "bg-amber" : "bg-success"}`} />
                   {isOff ? "Offline" : asleep ? "Asleep" : "Online"}
                 </span>
               </div>
-              <div className="mt-4 grid grid-cols-2 gap-2">
+            </div>
+            <p className="mb-1.5 mt-4 px-1 text-[9px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Controls</p>
+            <div className="rounded-2xl border border-border bg-card p-2.5">
+              <div className="grid grid-cols-2 gap-2">
                 {buttons.map((b) => (
                   <button
                     key={b.a}
