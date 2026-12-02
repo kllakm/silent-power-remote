@@ -48,6 +48,10 @@ jobs:
       - name: Build and copy the static remote
         run: |
           ANDROID_BUILD=true npm run build
+          # Outside Lovable the build writes to .output/public; Capacitor reads dist/client.
+          if [ ! -f dist/client/index.html ] && [ -f .output/public/index.html ]; then
+            mkdir -p dist && rm -rf dist/client && cp -r .output/public dist/client
+          fi
           test -f dist/client/index.html
           npx cap sync android
 
