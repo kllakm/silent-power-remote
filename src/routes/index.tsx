@@ -60,10 +60,10 @@ function Landing() {
           <Link to="/" className="flex items-center gap-2 text-[14px] font-semibold tracking-tight">
             <Power className="size-3.5" strokeWidth={2.75} />
             SilentPower
-            <span className="hidden items-center gap-1.5 text-[12px] font-normal text-muted-foreground sm:inline-flex">
-              by <img src={kumalabsIcon} alt="" className="size-3.5" /> Kumalabs
-            </span>
           </Link>
+          <a href="https://www.kumalabs.cc" target="_blank" rel="noopener noreferrer" className="ml-2 mr-auto hidden items-center gap-1.5 text-[12px] text-muted-foreground transition-colors hover:text-foreground sm:inline-flex">
+            by <img src={kumalabsIcon} alt="" className="size-3.5" /> Kumalabs
+          </a>
           <div className="flex items-center gap-1 text-[13px]">
             <a href="#demo" className="hidden px-3 py-1 text-muted-foreground transition-colors hover:text-foreground sm:block">
               Demo
@@ -236,7 +236,9 @@ function Landing() {
 
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-6xl flex-col items-center px-5 pt-14 text-center">
-          <img src={kumalabsLockup} alt="Kumalabs logo" width={1024} height={1024} loading="lazy" className="-my-6 size-40 opacity-90" />
+          <a href="https://www.kumalabs.cc" target="_blank" rel="noopener noreferrer" className="-my-6 opacity-90 transition-opacity hover:opacity-100">
+            <img src={kumalabsLockup} alt="Kumalabs website" width={1024} height={1024} loading="lazy" className="size-40" />
+          </a>
           <p className="text-[13px] text-muted-foreground">SilentPower is made by Kumalabs.</p>
         </div>
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-8 text-xs text-muted-foreground sm:flex-row sm:justify-between">
