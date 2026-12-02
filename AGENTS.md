@@ -37,3 +37,4 @@ use the editor.
 - Remote commands try the PC on the LAN first (1.5s timeout), then fall back to the Cloudflare relay (`cloudflare-relay/`, URL in `RELAY_URL`); the Go agent keeps an outbound WebSocket to the relay so HTTPS browsers work without mixed-content issues.
 - `cloudflare-relay/` is a separate Worker project (own package.json/tsconfig), excluded from the app's tsconfig and eslint.
 - `android/` is the Capacitor native shell; build its web assets with `ANDROID_BUILD=true npm run build` so `dist/client/index.html` is a static SPA shell, then run `npx cap sync android`. Normal Cloudflare builds remain SSR. The UDP plugin is vendored under `android/vendor/` because upstream's retired `jcenter()` configuration cannot build with current Gradle.
+- Reset Pairing (`--reset-pairing`) rotates both the agent ID and token — the relay room locks to the first token it sees, so a new token alone would be rejected.
