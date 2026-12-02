@@ -17,10 +17,10 @@ SilentPower is a tiny Windows service plus a mobile-friendly web remote. Install
 
 ## Download
 
-| Platform | File |
-| --- | --- |
-| Windows (service + installer) | [SilentPowerSetup.exe](https://github.com/kllakm/silent-power-remote/releases/latest/download/SilentPowerSetup.exe) |
-| Android | [SilentPowerRemote.apk](https://github.com/kllakm/silent-power-remote/releases/latest) |
+| Platform                      | File                                                                                                                  |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Windows (service + installer) | [SilentPowerSetup.exe](https://github.com/kllakm/silent-power-remote/releases/latest/download/SilentPowerSetup.exe)   |
+| Android                       | [SilentPowerRemote.apk](https://github.com/kllakm/silent-power-remote/releases/latest/download/SilentPowerRemote.apk) |
 
 If Windows SmartScreen appears, click **More info → Run anyway**.
 
@@ -46,17 +46,19 @@ Every command carries a per-PC secret token shared only through the QR code.
 
 ## Repository layout
 
-| Path | What it is |
-| --- | --- |
-| `src/` | Landing page and web remote (TanStack Start, React, Tailwind) |
-| `pc-agent/` | Windows service in Go, plus the Inno Setup installer script |
-| `cloudflare-relay/` | Cloudflare Worker + Durable Object relay |
-| `.github/workflows/` | Builds and publishes `SilentPowerSetup.exe` on `v*` tags |
-| `capacitor.config.ts` | Android app wrapper config |
+| Path                  | What it is                                                              |
+| --------------------- | ----------------------------------------------------------------------- |
+| `src/`                | Landing page and web remote (TanStack Start, React, Tailwind)           |
+| `pc-agent/`           | Windows service in Go, power icon and Inno Setup installer script       |
+| `android/`            | Native Android shell, launcher icons and dark launch screens            |
+| `resources/`          | Master SilentPower icon artwork                                         |
+| `cloudflare-relay/`   | Cloudflare Worker + Durable Object relay                                |
+| `.github/workflows/`  | Builds and publishes the Windows installer and Android APK on `v*` tags |
+| `capacitor.config.ts` | Android app wrapper config                                              |
 
 ## Development
 
-Requires Node.js 22+.
+Requires Node.js 24+ for the Android tooling.
 
 ```sh
 git clone https://github.com/kllakm/silent-power-remote.git
@@ -80,12 +82,25 @@ npm install
 npx wrangler deploy
 ```
 
-Release a new Windows installer:
+Build the Android APK locally (requires JDK 21 and the Android SDK):
+
+```sh
+ANDROID_BUILD=true npm run build
+npx cap sync android
+cd android
+./gradlew assembleDebug
+```
+
+The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. These builds use Android's debug signature and are intended for direct testing, not Google Play distribution.
+
+Release a new Windows installer and Android APK together:
 
 ```sh
 git tag v1.0.1
 git push origin v1.0.1
 ```
+
+Both files are attached to the GitHub release automatically. On Android, allow installation from your browser when prompted, then open `SilentPowerRemote.apk`.
 
 ## Support the project
 

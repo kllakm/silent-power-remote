@@ -19,12 +19,15 @@ SolidCompression=yes
 PrivilegesRequired=admin
 ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayName={#AppName}
+SetupIconFile=assets\SilentPower.ico
+UninstallDisplayIcon={app}\SilentPowerAgent.exe
 
 [Files]
 Source: "SilentPowerAgent.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "assets\SilentPower.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\SilentPower - Pair a Phone"; Filename: "{app}\SilentPowerAgent.exe"; Parameters: "--pair"; Comment: "Show the QR code to pair a phone"
+Name: "{autoprograms}\SilentPower - Pair a Phone"; Filename: "{app}\SilentPowerAgent.exe"; Parameters: "--pair"; IconFilename: "{app}\SilentPowerAgent.exe"; Comment: "Show the QR code to pair a phone"
 
 [Run]
 ; Open TCP 8765 on private networks

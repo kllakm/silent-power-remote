@@ -1,0 +1,79 @@
+name: Build Android App
+
+on:
+  push:
+    tags: ["v*"]
+    branches: [main]
+    paths:
+      - "android/**"
+      - "resources/**"
+      - "src/**"
+      - "public/**"
+      - "capacitor.config.ts"
+      - "vite.config.ts"
+      - "package.json"
+      - "bun.lock"
+      - ".github/workflows/build-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install the Android SDK
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Install the web app
+        run: npm install
+
+      - name: Build and copy the static remote
+        run: |
+          ANDROID_BUILD=true npm run build
+          test -f dist/client/index.html
+          npx cap sync android
+
+      - name: Set the Android version name
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            echo "ANDROID_VERSION_NAME=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          else
+            echo "ANDROID_VERSION_NAME=0.0.0-dev.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build the installable APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/SilentPowerRemote.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SilentPowerRemote
+          path: android/app/build/outputs/apk/debug/SilentPowerRemote.apk
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: android/app/build/outputs/apk/debug/SilentPowerRemote.apk

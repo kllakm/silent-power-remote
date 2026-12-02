@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SilentPower</string>
+    <string name="title_activity_main">SilentPower</string>
+    <string name="package_name">app.silentpower.remote</string>
+    <string name="custom_url_scheme">app.silentpower.remote</string>
+</resources>

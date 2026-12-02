@@ -1,11 +1,10 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
-// webDir must point at the folder holding the built client files (index.html + assets).
-// Adjust it if your static build writes them somewhere other than dist.
+// The Android shell uses the prerendered client files; the Cloudflare server stays in dist/server.
 const config: CapacitorConfig = {
   appId: "app.silentpower.remote",
-  appName: "SilentPower Remote",
-  webDir: "dist",
+  appName: "SilentPower",
+  webDir: "dist/client",
   server: {
     // Serving the app over http lets it call PCs on the local network (http://ip:8765).
     androidScheme: "http",
