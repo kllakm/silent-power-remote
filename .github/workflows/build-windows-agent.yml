@@ -18,7 +18,7 @@ jobs:
       GOOS: windows
       GOARCH: amd64
       # Set this repository variable to your published web app URL
-      WEB_APP_URL: ${{ vars.WEB_APP_URL || 'https://silent-power.kllakm.workers.dev/app' }}
+      WEB_APP_URL: ${{ vars.WEB_APP_URL || 'https://silentpower.kumalabs.cc/app' }}
       RELAY_URL: ${{ vars.RELAY_URL || 'https://relay.kllakm.workers.dev' }}
     defaults:
       run:

@@ -54,7 +54,7 @@ var relayOverride string
 
 // webAppURL is the published web remote. Override at build time:
 // go build -ldflags "-X main.webAppURL=https://your-app.example"
-var webAppURL = "https://silent-power.kllakm.workers.dev/app"
+var webAppURL = "https://silentpower.kumalabs.cc/app"
 
 // defaultRelay is the Cloudflare relay. Override at build time with -X main.defaultRelay=...
 var defaultRelay = "https://relay.kllakm.workers.dev"
