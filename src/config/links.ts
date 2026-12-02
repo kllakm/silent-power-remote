@@ -2,7 +2,7 @@
  * Release download links — update these in one place when you publish a new release.
  * Replace OWNER/REPO with your GitHub repository.
  */
-export const GITHUB_REPO = "OWNER/REPO";
+export const GITHUB_REPO = "kllakm/silent-power-remote";
 
 export const WINDOWS_SETUP_URL = `https://github.com/${GITHUB_REPO}/releases/latest/download/SilentPowerSetup.exe`;
 export const ANDROID_APK_URL = `https://github.com/${GITHUB_REPO}/releases/latest/download/SilentPowerRemote.apk`;
