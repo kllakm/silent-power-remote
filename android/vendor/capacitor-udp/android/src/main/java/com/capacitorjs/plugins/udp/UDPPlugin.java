@@ -87,7 +87,7 @@ public class UDPPlugin extends Plugin {
     @PluginMethod
     public void create(PluginCall call) {
         try {
-            JSObject properties = call.getObject("properties");
+            JSObject properties = call.getObject("properties", new JSObject());
             UdpSocket socket = new UdpSocket(nextSocket++, properties);
             sockets.put(Integer.valueOf(socket.getSocketId()), socket);
             JSObject ret = new JSObject();
@@ -369,10 +369,10 @@ public class UDPPlugin extends Plugin {
         try {
             List<NetworkInterface> interfaces = Collections.list(NetworkInterface.getNetworkInterfaces());
             for (NetworkInterface intf : interfaces) {
-                List<InetAddress> addrs = Collections.list(intf.getInetAddresses());
-                if (addrs.size() < 2) continue;
-                if (addrs.get(0).isLoopbackAddress()) continue;
-                return intf;
+                if (!intf.isUp() || intf.isLoopback()) continue;
+                for (InetAddress addr : Collections.list(intf.getInetAddresses())) {
+                    if (addr instanceof Inet4Address && !addr.isLoopbackAddress()) return intf;
+                }
             }
         } catch (Exception ignored) {} // for now eat exceptions
         return null;
@@ -382,8 +382,8 @@ public class UDPPlugin extends Plugin {
         try {
             List<NetworkInterface> interfaces = Collections.list(NetworkInterface.getNetworkInterfaces());
             for (NetworkInterface intf : interfaces) {
+                if (!intf.isUp() || intf.isLoopback()) continue;
                 List<InetAddress> addrs = Collections.list(intf.getInetAddresses());
-                if (addrs.size() < 2) continue;
                 for (InetAddress addr : addrs) {
                     if (!addr.isLoopbackAddress()) {
                         String sAddr = addr.getHostAddress();
@@ -540,9 +540,11 @@ public class UDPPlugin extends Plugin {
             this.ipv4Address = getIPAddress(true);
             this.ipv6Address = getIPAddress(false);
             this.networkInterface = getNetworkInterface();
-            channel = DatagramChannel.open();
+            channel = DatagramChannel.open(StandardProtocolFamily.INET);
             channel.configureBlocking(false);
-            channel.setOption(StandardSocketOptions.IP_MULTICAST_IF, this.networkInterface);
+            if (this.networkInterface != null) {
+                channel.setOption(StandardSocketOptions.IP_MULTICAST_IF, this.networkInterface);
+            }
             multicastSocket = null;
 
             // set socket default options
@@ -584,6 +586,7 @@ public class UDPPlugin extends Plugin {
         }
 
         void setProperties(JSObject properties) throws JSONException, SocketException {
+            if (properties == null) return;
             if (!properties.isNull("name")) name = properties.getString("name");
 
             if (!properties.isNull("bufferSize")) {

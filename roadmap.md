@@ -4,3 +4,6 @@
 - [x] Landing redesign with live demo + honest LAN-first/relay copy
 - [x] Android project, power-icon assets, APK release workflow and download documentation
 - [x] Windows agent executable, installer, Apps & Programs entry and pairing shortcut power icon
+- [x] Center Android/Windows icons and give pairing/reset distinct shortcut icons
+- [x] Repair Android Wake PC socket creation and broadcast sequence
+- [x] Replace Android download footer with a centered donation button opening the browser

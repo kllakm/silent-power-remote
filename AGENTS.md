@@ -38,3 +38,5 @@ use the editor.
 - `cloudflare-relay/` is a separate Worker project (own package.json/tsconfig), excluded from the app's tsconfig and eslint.
 - `android/` is the Capacitor native shell; build its web assets with `ANDROID_BUILD=true npm run build` so `dist/client/index.html` is a static SPA shell, then run `npx cap sync android`. Normal Cloudflare builds remain SSR. The UDP plugin is vendored under `android/vendor/` because upstream's retired `jcenter()` configuration cannot build with current Gradle.
 - Reset Pairing (`--reset-pairing`) rotates both the agent ID and token — the relay room locks to the first token it sees, so a new token alone would be rejected.
+- Wake-on-LAN binds an ephemeral IPv4 UDP socket before enabling broadcast and sending; the vendored plugin accepts omitted properties and IPv4-only interfaces so common Android networks work.
+- Windows Start-menu shortcuts reference separate installed ICO files rather than executable icon indexes, so pairing and reset remain visually distinct across upgrades.

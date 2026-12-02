@@ -27,8 +27,9 @@ export async function isNative(): Promise<boolean> {
 export async function sendWakeOnLan(mac: string): Promise<void> {
   const packet = buildMagicPacket(mac);
   const { UDP } = await import("@frontall/capacitor-udp");
-  const { socketId } = await UDP.create();
+  const { socketId } = await UDP.create({ properties: {} });
   try {
+    await UDP.bind({ socketId, address: "0.0.0.0", port: 0 });
     await UDP.setBroadcast({ socketId, enabled: true });
     const buffer = toBase64(packet);
     for (const port of [9, 7]) {

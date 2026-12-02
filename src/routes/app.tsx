@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Lock, Moon, Plus, Power, QrCode, RotateCcw, Trash2, Zap } from "lucide-react";
+import { ArrowLeft, Coffee, Lock, Moon, Plus, Power, QrCode, RotateCcw, Trash2, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,6 +32,7 @@ import {
   type PowerAction,
 } from "@/lib/pcs";
 import { isNative, sendWakeOnLan } from "@/lib/wol";
+import { DONATE_URL } from "@/config/links";
 
 export const Route = createFileRoute("/app")({
   head: () => ({
@@ -85,6 +86,15 @@ function Dashboard() {
     setPcs(next);
   };
 
+  const donate = async () => {
+    try {
+      const { Browser } = await import("@capacitor/browser");
+      await Browser.open({ url: DONATE_URL });
+    } catch {
+      toast.error("Couldn't open your browser. Please try again.");
+    }
+  };
+
   return (
     <div className="safe-area min-h-screen">
       <div className="mx-auto max-w-xl px-4 pb-10">
@@ -120,11 +130,17 @@ function Dashboard() {
           </div>
         )}
 
-        <p className="mt-10 text-center text-xs text-muted-foreground">
-          <Link to="/" hash="download" className="inline-flex items-center gap-1 hover:text-foreground">
-            <ArrowLeft className="size-3" /> Get the Windows service & Android app
-          </Link>
-        </p>
+        <footer className="mt-10 flex justify-center">
+          {native ? (
+            <Button variant="ghost" className="rounded-full text-muted-foreground" onClick={donate}>
+              <Coffee /> Buy me a coffee
+            </Button>
+          ) : (
+            <Link to="/" hash="download" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+              <ArrowLeft className="size-3" /> Get the Windows service & Android app
+            </Link>
+          )}
+        </footer>
       </div>
 
       <Dialog open={scanOpen} onOpenChange={setScanOpen}>
