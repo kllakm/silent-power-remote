@@ -19,7 +19,7 @@ jobs:
       GOARCH: amd64
       # Set this repository variable to your published web app URL
       WEB_APP_URL: ${{ vars.WEB_APP_URL || 'https://your-app.lovable.app' }}
-      RELAY_URL: ${{ vars.RELAY_URL || 'https://pc-power-relay.YOUR-SUBDOMAIN.workers.dev' }}
+      RELAY_URL: ${{ vars.RELAY_URL || 'https://relay.YOUR-SUBDOMAIN.workers.dev' }}
     defaults:
       run:
         working-directory: pc-agent
