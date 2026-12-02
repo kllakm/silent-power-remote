@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="100%" height="100%">
+  <!-- Icon Centered Top (336x336) -->
+  <g transform="translate(344, 210) scale(1.05)">
+    <!-- Geometric Slash Monogram (320x320 Precision Grid) -->
+    <g id="kumalabs-slash-monogram" fill="#F4F3EF">
+      <!-- Slice 1: Top-left corner triangle -->
+      <path d="M 0,0 L 60,0 L 0,91.43 Z" />
+      <!-- Slice 2: Upper-left parallel slash -->
+      <path d="M 95,0 L 150,0 L 0,228.57 L 0,144.76 Z" />
+      <!-- Slice 3: Middle parallel slash -->
+      <path d="M 185,0 L 240,0 L 30,320 L 0,320 L 0,281.90 Z" />
+      <!-- Slice 4: Main full diagonal spine -->
+      <path d="M 275,0 L 320,0 L 110,320 L 65,320 Z" />
+      <!-- Slice 5: Lower-right outer leg -->
+      <path d="M 216,174 L 320,320 L 265,320 L 188,216.6 Z" />
+      <!-- Slice 6: Lower-right inner leg -->
+      <path d="M 169,245.5 L 222,320 L 167,320 L 141,288.1 Z" />
+    </g>
+  </g>
+  <!-- Wordmark Centered Bottom -->
+  <g transform="translate(156, 642) scale(0.92)">
+    <!-- "Kumalabs" Outlined Geometric Sans Wordmark (Zero Font Dependency) -->
+    <g id="kumalabs-wordmark" fill="#F4F3EF" fill-rule="evenodd">
+      <!-- 'K' (Semi-Bold Geometric) -->
+      <path d="M 0,6 L 23,6 L 23,53 L 67,6 L 95,6 L 47,56 L 98,110 L 70,110 L 32,69 L 23,79 L 23,110 L 0,110 Z" />
+
+      <!-- 'u' (Semi-Bold Geometric) -->
+      <path d="M 114,32 L 136,32 L 136,75 C 136,86 143,93 154,93 C 165,93 173,86 173,74 L 173,32 L 195,32 L 195,110 L 174,110 L 174,99 C 168,107 159,112 148,112 C 128,112 114,98 114,77 Z" />
+
+      <!-- 'm' (Semi-Bold Geometric) -->
+      <path d="M 218,32 L 239,32 L 239,42 C 245,34 254,30 265,30 C 277,30 286,35 291,44 C 298,35 308,30 320,30 C 339,30 352,43 352,64 L 352,110 L 330,110 L 330,67 C 330,55 324,49 314,49 C 304,49 296,56 296,67 L 296,110 L 274,110 L 274,67 C 274,55 268,49 258,49 C 248,49 240,56 240,67 L 240,110 L 218,110 Z" />
+
+      <!-- 'a' (Semi-Bold Geometric Circular Bowl + Vertical Stem) -->
+      <path d="M 432,32 L 454,32 L 454,110 L 432,110 L 432,99 C 425,107 414,112 402,112 C 380,112 365,95 365,71 C 365,47 380,30 402,30 C 414,30 425,35 432,43 Z M 409,49 C 396,49 387,58 387,71 C 387,84 396,93 409,93 C 422,93 432,84 432,71 C 432,58 422,49 409,49 Z" />
+
+      <!-- 'l' (Regular Geometric Tall Stem) -->
+      <path d="M 480,4 L 493,4 L 493,110 L 480,110 Z" />
+
+      <!-- 'a' (Regular Geometric Circular Bowl + Stem) -->
+      <path d="M 581,32 L 594,32 L 594,110 L 581,110 L 581,96 C 574,106 563,112 550,112 C 528,112 512,95 512,71 C 512,47 528,30 550,30 C 563,30 574,36 581,46 Z M 553,42 C 536,42 525,54 525,71 C 525,88 536,100 553,100 C 570,100 581,88 581,71 C 581,54 570,42 553,42 Z" />
+
+      <!-- 'b' (Regular Geometric Ascender Stem + Circular Bowl) -->
+      <path d="M 616,4 L 629,4 L 629,46 C 636,36 647,30 660,30 C 682,30 698,47 698,71 C 698,95 682,112 660,112 C 647,112 636,106 629,96 L 629,110 L 616,110 Z M 657,42 C 640,42 629,54 629,71 C 629,88 640,100 657,100 C 674,100 685,88 685,71 C 685,54 674,42 657,42 Z" />
+
+      <!-- 's' (Regular Geometric S-Curve) -->
+      <path d="M 742,30 C 759,30 772,39 773,53 L 760,53 C 759,45 752,41 742,41 C 732,41 725,45 725,52 C 725,58 731,61 744,64 C 762,68 774,73 774,88 C 774,103 761,112 742,112 C 723,112 710,103 709,88 L 722,88 C 723,96 731,101 743,101 C 754,101 761,96 761,89 C 761,82 754,79 740,76 C 723,72 712,67 712,53 C 712,39 725,30 742,30 Z" />
+    </g>
+  </g>
+</svg>

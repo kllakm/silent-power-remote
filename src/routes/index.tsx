@@ -8,6 +8,24 @@ import { isNative } from "@/lib/wol";
 import { LiveDemo } from "@/components/landing/LiveDemo";
 import { LanVisual, PacketVisual, QrVisual, TrayVisual } from "@/components/landing/FeatureVisuals";
 import heroDesk from "@/assets/hero-desk.jpg";
+import kumalabsIcon from "@/assets/kumalabs-icon-only.svg";
+import kumalabsLockup from "@/assets/kumalabs-full-lockup.svg";
+
+function WindowsLogo({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M3 3h8.5v8.5H3zM12.5 3H21v8.5h-8.5zM3 12.5h8.5V21H3zM12.5 12.5H21V21h-8.5z" />
+    </svg>
+  );
+}
+
+function AndroidLogo({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.86 3.22A11.4 11.4 0 0 0 12 8.2c-1.77 0-3.43.38-4.92.94L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z" />
+    </svg>
+  );
+}
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -42,6 +60,9 @@ function Landing() {
           <Link to="/" className="flex items-center gap-2 text-[14px] font-semibold tracking-tight">
             <Power className="size-3.5" strokeWidth={2.75} />
             SilentPower
+            <span className="hidden items-center gap-1.5 text-[12px] font-normal text-muted-foreground sm:inline-flex">
+              by <img src={kumalabsIcon} alt="" className="size-3.5" /> Kumalabs
+            </span>
           </Link>
           <div className="flex items-center gap-1 text-[13px]">
             <a href="#demo" className="hidden px-3 py-1 text-muted-foreground transition-colors hover:text-foreground sm:block">
@@ -165,6 +186,7 @@ function Landing() {
                   body="If Windows SmartScreen appears, choose More info, then Run anyway."
                   href={WINDOWS_SETUP_URL}
                   cta="Download for Windows"
+                  icon={<WindowsLogo className="size-4" />}
                 />
                 <DownloadCard
                   platform="Android 8+"
@@ -173,6 +195,7 @@ function Landing() {
                   body="Everything in the web remote, plus full Wake-on-LAN over Wi-Fi."
                   href={ANDROID_APK_URL}
                   cta="Download APK"
+                  icon={<AndroidLogo className="size-[18px]" />}
                   extra={
                     GOOGLE_PLAY_URL ? (
                       <a href={GOOGLE_PLAY_URL} className="inline-flex items-center gap-1 text-sm text-link">
@@ -212,8 +235,12 @@ function Landing() {
       </main>
 
       <footer className="border-t border-border">
+        <div className="mx-auto flex max-w-6xl flex-col items-center px-5 pt-14 text-center">
+          <img src={kumalabsLockup} alt="Kumalabs logo" width={1024} height={1024} loading="lazy" className="-my-6 size-40 opacity-90" />
+          <p className="text-[13px] text-muted-foreground">SilentPower is made by Kumalabs.</p>
+        </div>
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-8 text-xs text-muted-foreground sm:flex-row sm:justify-between">
-          <span>© SilentPower</span>
+          <span>© SilentPower by Kumalabs</span>
           <span>Wi-Fi first. No accounts.</span>
         </div>
       </footer>
@@ -233,7 +260,7 @@ function Tile({ title, body, className = "", children }: { title: string; body: 
   );
 }
 
-function DownloadCard(props: { platform: string; title: string; file: string; body: string; href: string; cta: string; extra?: React.ReactNode }) {
+function DownloadCard(props: { platform: string; title: string; file: string; body: string; href: string; cta: string; icon?: React.ReactNode; extra?: React.ReactNode }) {
   return (
     <div className="flex flex-col rounded-3xl border border-border bg-card p-7">
       <p className="text-xs text-muted-foreground">{props.platform}</p>
@@ -242,7 +269,10 @@ function DownloadCard(props: { platform: string; title: string; file: string; bo
       <p className="mt-6 text-sm leading-relaxed text-muted-foreground">{props.body}</p>
       <div className="mt-auto flex flex-col items-start gap-3 pt-8">
         <Button asChild className="h-10 w-full rounded-full">
-          <a href={props.href}>{props.cta}</a>
+          <a href={props.href}>
+            {props.icon}
+            {props.cta}
+          </a>
         </Button>
         {props.extra}
       </div>

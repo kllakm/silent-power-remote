@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <g transform="translate(96, 96)">
+    <!-- Geometric Slash Monogram (320x320 Precision Grid) -->
+    <g id="kumalabs-slash-monogram" fill="#F4F3EF">
+      <!-- Slice 1: Top-left corner triangle -->
+      <path d="M 0,0 L 60,0 L 0,91.43 Z" />
+      <!-- Slice 2: Upper-left parallel slash -->
+      <path d="M 95,0 L 150,0 L 0,228.57 L 0,144.76 Z" />
+      <!-- Slice 3: Middle parallel slash -->
+      <path d="M 185,0 L 240,0 L 30,320 L 0,320 L 0,281.90 Z" />
+      <!-- Slice 4: Main full diagonal spine -->
+      <path d="M 275,0 L 320,0 L 110,320 L 65,320 Z" />
+      <!-- Slice 5: Lower-right outer leg -->
+      <path d="M 216,174 L 320,320 L 265,320 L 188,216.6 Z" />
+      <!-- Slice 6: Lower-right inner leg -->
+      <path d="M 169,245.5 L 222,320 L 167,320 L 141,288.1 Z" />
+    </g>
+  </g>
+</svg>
