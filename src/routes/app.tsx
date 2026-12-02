@@ -86,20 +86,18 @@ function Dashboard() {
   };
 
   return (
-    <div className="safe-area min-h-screen bg-hero">
+    <div className="safe-area min-h-screen">
       <div className="mx-auto max-w-xl px-4 pb-10">
         <header className="flex items-center justify-between py-5">
-          <h1 className="flex items-center gap-2 text-lg font-semibold">
-            <span className="grid size-8 place-items-center rounded-lg bg-gradient-primary text-primary-foreground">
-              <Power className="size-4" />
-            </span>
+          <h1 className="flex items-center gap-2 text-[17px] font-semibold tracking-tight">
+            <Power className="size-4" strokeWidth={2.5} />
             Remote
           </h1>
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" onClick={() => setManualOpen(true)}>
+            <Button size="sm" variant="ghost" className="rounded-full" onClick={() => setManualOpen(true)}>
               <Plus /> Manual
             </Button>
-            <Button size="sm" onClick={() => setScanOpen(true)}>
+            <Button size="sm" className="rounded-full" onClick={() => setScanOpen(true)}>
               <QrCode /> Scan QR
             </Button>
           </div>
@@ -208,7 +206,7 @@ function PCCard({ pc, native, onRemove }: { pc: PairedPC; native: boolean; onRem
   const confirmLabel = actions.find((a) => a.action === confirm)?.label ?? "";
 
   return (
-    <section className="rounded-2xl border border-border bg-card p-5">
+    <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
         <div className="min-w-0">
           <h2 className="truncate text-lg font-semibold">{pc.name}</h2>
@@ -218,13 +216,13 @@ function PCCard({ pc, native, onRemove }: { pc: PairedPC; native: boolean; onRem
         </div>
         <div className="flex items-center gap-2">
           {online && conn && (
-            <span className="rounded-full border border-primary/40 px-2 py-0.5 font-mono text-[10px] uppercase text-primary">
+            <span className="rounded-md bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
               {conn.mode === "lan" ? "LAN" : "Cloud"}
             </span>
           )}
-          <span className="flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1 text-xs">
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <span
-              className={`size-2 rounded-full ${online ? "bg-primary shadow-glow" : online === false ? "bg-destructive" : "bg-muted-foreground"}`}
+              className={`size-2 rounded-full ${online ? "bg-success" : online === false ? "bg-destructive" : "bg-muted-foreground"}`}
             />
             {status}
           </span>
@@ -238,8 +236,8 @@ function PCCard({ pc, native, onRemove }: { pc: PairedPC; native: boolean; onRem
         {actions.map((a) => (
           <Button
             key={a.action}
-            variant={a.action === "shutdown" ? "destructive" : "secondary"}
-            className="h-16 flex-col gap-1 text-sm"
+            variant="secondary"
+            className={`h-[72px] flex-col gap-1.5 rounded-xl text-[13px] font-medium ${a.action === "shutdown" ? "text-destructive" : ""}`}
             disabled={busy !== null}
             onClick={() => (a.confirm ? setConfirm(a.action) : run(a.action))}
           >
@@ -248,7 +246,7 @@ function PCCard({ pc, native, onRemove }: { pc: PairedPC; native: boolean; onRem
           </Button>
         ))}
       </div>
-      <Button className="mt-3 h-14 w-full bg-gradient-primary text-base" disabled={busy !== null} onClick={wake}>
+      <Button className="mt-3 h-12 w-full rounded-xl text-[15px]" disabled={busy !== null} onClick={wake}>
         <Zap /> Wake PC
       </Button>
 

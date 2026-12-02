@@ -571,8 +571,9 @@ func showPairing() error {
 		return err
 	}
 	page := fmt.Sprintf(`<!doctype html><html><head><meta charset="utf-8"><title>Pair SilentPower</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0d1210;color:#eef5f0;font-family:Segoe UI,sans-serif;text-align:center}
-img{background:#fff;padding:16px;border-radius:16px}code{color:#7dffb0}p{color:#9fb3a8}</style></head>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#111;color:#f5f5f5;font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;text-align:center;-webkit-font-smoothing:antialiased}
+h1{font-weight:600;letter-spacing:-.02em;font-size:28px;margin:0 0 28px}img{background:#fff;padding:20px;border-radius:24px;display:block;margin:0 auto}
+p{color:#9a9a9a;font-size:14px;margin:20px 0 0}code{color:#f5f5f5;font-family:ui-monospace,Consolas,monospace}</style></head>
 <body><div><h1>Scan to pair %s</h1><img src="data:image/png;base64,%s" alt="Pairing QR code">
 <p>Open your phone camera or the SilentPower app and scan this code.</p>
 <p>%s : <code>%d</code></p></div></body></html>`,
