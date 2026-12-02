@@ -204,3 +204,14 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+/* Remote screens: a slightly lifted dark grey so the title bar and cards stand apart. */
+.remote-app {
+  --background: oklch(0.165 0 0);
+  --card: oklch(0.215 0 0);
+  --popover: oklch(0.23 0 0);
+  --secondary: oklch(0.26 0 0);
+  --muted: oklch(0.24 0 0);
+  --accent: oklch(0.28 0 0);
+  background-color: var(--background);
+}

@@ -53,4 +53,15 @@ describe("Android Wake PC", () => {
     await expect(sendWakeOnLan("01:02:03:04:05:06")).rejects.toThrow("Network unreachable");
     expect(udp.close).toHaveBeenCalledWith({ socketId: 42 });
   });
+
+  it("also sends to the PC's subnet broadcast when its IP is known", async () => {
+    await sendWakeOnLan("01:02:03:04:05:06", "192.168.1.42");
+    expect(udp.send).toHaveBeenCalledTimes(4);
+    expect(udp.send).toHaveBeenCalledWith({ socketId: 42, address: "192.168.1.255", port: 9, buffer: expect.any(String) });
+  });
+
+  it("succeeds when only some targets accept the packet", async () => {
+    udp.send.mockRejectedValueOnce(new Error("Network unreachable"));
+    await expect(sendWakeOnLan("01:02:03:04:05:06", "10.0.0.5")).resolves.toBeUndefined();
+  });
 });

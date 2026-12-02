@@ -30,12 +30,12 @@ export async function runAction(pc: PairedPC, action: Exclude<QuickAction, "none
   if (action === "wake") {
     if (!native) {
       toast.error("Waking needs the Android app", {
-        description: "Browsers can't send the wake signal across your Wi-Fi.",
+        description: "Browsers can't send the wake signal across your local network.",
       });
       return;
     }
     try {
-      await sendWakeOnLan(pc.mac);
+      await sendWakeOnLan(pc.mac, pc.ip);
       toast.success(`Wake signal sent to ${pc.name}`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Couldn't send the wake signal.");

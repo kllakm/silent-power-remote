@@ -44,3 +44,5 @@ use the editor.
 - Keep agent identity generation in a platform-neutral Go file so its security and compatibility rules can be tested without Windows.
 - Remote screens live at `/app` (list), `/app/pc/$id` and `/app/settings` as non-nested routes (`app_.*`); settings and last-seen times stay in localStorage (`remote_settings`, `pc_last_seen`) to keep the app account-free.
 - The landing page `LiveDemo` phone mirrors the remote's PC detail screen; update it whenever that layout changes.
+- Android CI APKs are signed with the committed `android/app/silentpower-debug.keystore` — a fixed key lets new APKs install over old ones (random runner debug keys broke updates).
+- Wake-on-LAN sends to 255.255.255.255 and the PC's /24 subnet broadcast, succeeding if any send works — global broadcast alone is unreliable on some Android networks.

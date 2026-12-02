@@ -38,7 +38,7 @@ function SettingsPage() {
   };
 
   return (
-    <div className="min-h-screen pb-[env(safe-area-inset-bottom)]">
+    <div className="remote-app min-h-screen pb-[env(safe-area-inset-bottom)]">
       <AppBar title="Settings" back />
       <main className="mx-auto max-w-xl px-4 pb-12">
         <Section title="Controls">

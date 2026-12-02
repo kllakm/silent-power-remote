@@ -58,7 +58,7 @@ function PCDetail() {
   if (pc === undefined) return <AppBar title="" back />;
   if (pc === null)
     return (
-      <div className="min-h-screen">
+      <div className="remote-app min-h-screen">
         <AppBar title="Not found" back />
         <p className="px-6 py-16 text-center text-sm text-muted-foreground">
           This PC isn't paired on this device. <Link to="/app" className="text-link">Back to your PCs</Link>
@@ -98,7 +98,7 @@ function PCDetail() {
   ];
 
   return (
-    <div className="min-h-screen pb-[env(safe-area-inset-bottom)]">
+    <div className="remote-app min-h-screen pb-[env(safe-area-inset-bottom)]">
       <AppBar
         title={pc.name}
         back
@@ -165,8 +165,8 @@ function PCDetail() {
         </Section>
 
         <Section title="Connection">
-          <Row label="Remote control" value={conn?.online ? (conn.mode === "lan" ? "Local Wi-Fi" : "Cloud relay") : "Unavailable"} />
-          <Row label="Wake-on-LAN" value={native ? (pc.mac ? "Local Wi-Fi" : "Needs MAC address") : "Android app only"} />
+          <Row label="Remote control" value={conn?.online ? (conn.mode === "lan" ? "Local network" : "Cloud relay") : "Unavailable"} />
+          <Row label="Wake-on-LAN" value={native ? (pc.mac ? "Local network" : "Needs MAC address") : "Android app only"} />
         </Section>
 
         <Section title="Technical information">

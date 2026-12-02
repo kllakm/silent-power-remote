@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 /** Sticky top title bar shared by every remote screen. */
 export function AppBar({ title, back, actions }: { title: ReactNode; back?: boolean; actions?: ReactNode }) {
   return (
-    <header className="sticky top-0 z-20 border-b border-border bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+    <header className="sticky top-0 z-20 border-b border-border bg-card/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
       <div className="mx-auto grid h-14 max-w-xl grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-2 px-2">
         {back ? (
           <Link to="/app" aria-label="Back" className="grid size-10 place-items-center rounded-full hover:bg-secondary">

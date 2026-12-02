@@ -98,7 +98,7 @@ function Dashboard() {
   const count = (f: Filter) => (f === "all" ? pcs.length : pcs.filter((p) => (status[p.id]?.online === true) === (f === "online")).length);
 
   return (
-    <div className="min-h-screen pb-[env(safe-area-inset-bottom)]">
+    <div className="remote-app min-h-screen pb-[env(safe-area-inset-bottom)]">
       <AppBar
         title="SilentPower"
         actions={

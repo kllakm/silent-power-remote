@@ -152,7 +152,7 @@ export async function sendPower(pc: PairedPC, action: PowerAction): Promise<"lan
       8000,
     );
   } catch {
-    throw new Error(`Couldn't reach ${pc.name} on Wi-Fi or through the cloud.`);
+    throw new Error(`Couldn't reach ${pc.name} on your local network or through the cloud.`);
   }
   if (res.status === 401) throw new Error("The PC rejected the pairing token. Pair it again.");
   if (res.status === 404) throw new Error(`${pc.name} is offline.`);
