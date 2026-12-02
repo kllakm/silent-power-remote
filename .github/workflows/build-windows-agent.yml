@@ -31,6 +31,9 @@ jobs:
           go-version: "1.22"
           cache: false
 
+      - name: Test pairing identity compatibility
+        run: go test ./...
+
       - name: Embed the power icon and Windows version information
         shell: pwsh
         run: |

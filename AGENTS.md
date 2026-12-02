@@ -40,3 +40,5 @@ use the editor.
 - Reset Pairing (`--reset-pairing`) rotates both the agent ID and token — the relay room locks to the first token it sees, so a new token alone would be rejected.
 - Wake-on-LAN binds an ephemeral IPv4 UDP socket before enabling broadcast and sending; the vendored plugin accepts omitted properties and IPv4-only interfaces so common Android networks work.
 - Windows Start-menu shortcuts reference separate installed ICO files rather than executable icon indexes, so pairing and reset remain visually distinct across upgrades.
+- New relay identities use `sp2_` plus SHA-256 of the UTF-8 hex pairing token; verify this binding before first registration in a storage transaction, while accepting already-stored legacy credentials unchanged, to prevent ID-only room claiming without invalidating existing pairings.
+- Keep agent identity generation in a platform-neutral Go file so its security and compatibility rules can be tested without Windows.

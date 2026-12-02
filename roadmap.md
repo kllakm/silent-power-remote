@@ -7,3 +7,4 @@
 - [x] Center Android/Windows icons and give pairing/reset distinct shortcut icons
 - [x] Repair Android Wake PC socket creation and broadcast sequence
 - [x] Replace Android download footer with a centered donation button opening the browser
+- [x] Harden first relay registration with token-derived IDs, retain existing registrations, and verify agent/relay compatibility

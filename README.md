@@ -46,6 +46,14 @@ Lost a phone or want to start fresh? Open **SilentPower - Reset Pairing**. It un
 
 Every command carries a per-PC secret token shared only through the QR code.
 
+### Relay registration security
+
+New installations and **Reset Pairing** generate a PC ID derived from the secret pairing token. The relay verifies that fingerprint before registering a new PC, so knowing only its ID cannot claim its connection. Already-registered PCs keep their existing IDs and tokens when upgrading; saved phone/browser pairings remain valid.
+
+Deploy the updated relay **before** distributing the updated Windows installer. Old installers cannot register an unclaimed room on the hardened relay: install the updated agent and use **Reset Pairing**, then scan the new QR code. An existing registered room continues working without a reset. Keep the relay's existing Durable Object storage and binding when deploying.
+
+This protects first registration, not a stolen pairing token or a compromised relay. Keep QR codes and pairing links private.
+
 ## Repository layout
 
 | Path                  | What it is                                                              |

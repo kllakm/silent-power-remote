@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { canRegister } from "./registration";
 
 export interface Env {
   PC_ROOM: DurableObjectNamespace<PcRoom>;
@@ -57,10 +58,18 @@ export default {
 export class PcRoom extends DurableObject<Env> {
   async fetch(req: Request): Promise<Response> {
     if (req.headers.get("Upgrade") !== "websocket") return new Response("Expected WebSocket", { status: 426 });
-    const token = new URL(req.url).searchParams.get("token") ?? "";
-    const stored = await this.ctx.storage.get<string>("token");
-    if (stored && stored !== token) return new Response("Unauthorized", { status: 401 });
-    if (!stored) await this.ctx.storage.put("token", token);
+    const params = new URL(req.url).searchParams;
+    const id = params.get("id") ?? "";
+    const token = params.get("token") ?? "";
+    // The transaction also prevents simultaneous first connections from
+    // overwriting a credential while fingerprint verification is awaiting.
+    const authorized = await this.ctx.storage.transaction(async (storage) => {
+      const stored = await storage.get<string>("token");
+      if (!(await canRegister(id, token, stored))) return false;
+      if (stored === undefined) await storage.put("token", token);
+      return true;
+    });
+    if (!authorized) return new Response("Unauthorized", { status: 401 });
 
     for (const ws of this.ctx.getWebSockets()) {
       try {

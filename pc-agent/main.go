@@ -11,10 +11,8 @@
 package main
 
 import (
-	"crypto/rand"
 	"crypto/subtle"
 	"encoding/base64"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -224,12 +222,12 @@ func loadOrCreateConfig() (*Config, error) {
 		_ = json.Unmarshal(b, cfg)
 	}
 	changed := false
-	if cfg.ID == "" {
-		cfg.ID = randomHex(8)
-		changed = true
-	}
-	if cfg.Token == "" {
-		cfg.Token = randomHex(32)
+	if cfg.ID == "" || cfg.Token == "" {
+		id, token, err := preparePairingIdentity(cfg.ID, cfg.Token)
+		if err != nil {
+			return nil, fmt.Errorf("generate pairing identity: %w", err)
+		}
+		cfg.ID, cfg.Token = id, token
 		changed = true
 	}
 	if cfg.Port == 0 {
@@ -267,12 +265,6 @@ func loadOrCreateConfig() (*Config, error) {
 		}
 	}
 	return cfg, nil
-}
-
-func randomHex(n int) string {
-	b := make([]byte, n)
-	_, _ = rand.Read(b)
-	return hex.EncodeToString(b)
 }
 
 // primaryInterface returns the private IPv4 address and MAC of the first active adapter.
