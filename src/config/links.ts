@@ -11,4 +11,4 @@ export const GOOGLE_PLAY_URL = "";
 export const RELEASES_URL = `https://github.com/${GITHUB_REPO}/releases`;
 
 /** Cloudflare relay used when the PC can't be reached directly on the local network. */
-export const RELAY_URL = "https://relay.YOUR-SUBDOMAIN.workers.dev";
+export const RELAY_URL = "https://relay.kllakm.workers.dev";

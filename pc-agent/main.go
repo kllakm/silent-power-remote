@@ -56,7 +56,7 @@ var relayOverride string
 var webAppURL = "https://your-app.lovable.app"
 
 // defaultRelay is the Cloudflare relay. Override at build time with -X main.defaultRelay=...
-var defaultRelay = "https://relay.YOUR-SUBDOMAIN.workers.dev"
+var defaultRelay = "https://relay.kllakm.workers.dev"
 
 type Config struct {
 	ID       string `json:"id"`
