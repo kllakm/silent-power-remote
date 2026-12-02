@@ -32,6 +32,8 @@ If Windows SmartScreen appears, click **More info → Run anyway**.
 
 Need to pair another phone? Open **SilentPower - Pair a Phone** from the Start menu.
 
+Lost a phone or want to start fresh? Open **SilentPower - Reset Pairing**. It unpairs every phone and browser at once and shows a new QR code to scan.
+
 ## How it works
 
 ```text
