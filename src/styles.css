@@ -145,3 +145,62 @@
 @utility hairline {
   box-shadow: inset 0 0 0 1px var(--color-border);
 }
+
+/* Landing visuals */
+:root,
+.dark {
+  --wallpaper:
+    radial-gradient(120% 80% at 70% 110%, oklch(0.45 0.16 262) 0%, transparent 60%),
+    radial-gradient(90% 70% at 10% 120%, oklch(0.32 0.12 265) 0%, transparent 65%),
+    linear-gradient(180deg, oklch(0.16 0.05 265), oklch(0.24 0.09 263));
+  --amber: oklch(0.8 0.15 75);
+}
+
+@theme inline {
+  --color-amber: var(--amber);
+  --animate-scan: scan 2.8s ease-in-out infinite;
+  --animate-flow: flow 1.6s linear infinite;
+  --animate-marquee: marquee 18s linear infinite;
+  --animate-breathe: breathe 2.4s ease-in-out infinite;
+  --animate-collapse: collapse 0.5s cubic-bezier(0.7, 0, 0.84, 0) forwards;
+  --animate-rise: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes scan {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(var(--scan-distance, 150px)); }
+}
+@keyframes flow {
+  to { stroke-dashoffset: -16; }
+}
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+@keyframes breathe {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+@keyframes collapse {
+  0% { transform: scale(1, 1); opacity: 1; }
+  60% { transform: scale(1, 0.006); opacity: 1; }
+  100% { transform: scale(0, 0.006); opacity: 0; }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(16px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+
+@utility bg-wallpaper {
+  background: var(--wallpaper);
+}
+
+@utility fade-bottom {
+  mask-image: linear-gradient(to bottom, transparent, black 18%, black 60%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

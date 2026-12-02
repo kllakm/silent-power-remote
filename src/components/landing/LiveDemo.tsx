@@ -1,0 +1,150 @@
+import { useEffect, useRef, useState } from "react";
+import { Lock, Moon, Power, RotateCcw, Zap } from "lucide-react";
+
+type State = "on" | "shutdown" | "off" | "restart" | "sleep" | "lock";
+
+const log: Record<string, string> = {
+  shutdown: "POST /power?action=shutdown",
+  restart: "POST /power?action=restart",
+  sleep: "POST /power?action=sleep",
+  lock: "POST /power?action=lock",
+  wake: "UDP 255.255.255.255:9 · magic packet",
+};
+
+/** Interactive marketing demo: the phone controls a simulated monitor. */
+export function LiveDemo() {
+  const [state, setState] = useState<State>("on");
+  const [line, setLine] = useState<{ text: string; ms: number } | null>(null);
+  const timers = useRef<number[]>([]);
+
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+
+  const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms));
+
+  const fire = (action: keyof typeof log) => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    setLine({ text: log[action] ?? "", ms: 9 + Math.floor(Math.random() * 14) });
+    if (action === "shutdown") {
+      setState("shutdown");
+      later(() => setState("off"), 520);
+    } else if (action === "restart") {
+      setState("restart");
+      later(() => setState("on"), 2600);
+    } else if (action === "wake") {
+      setState("restart");
+      later(() => setState("on"), 1600);
+    } else setState(action as State);
+  };
+
+  const isOff = state === "off" || state === "shutdown";
+  const asleep = state === "sleep";
+
+  const buttons = [
+    { a: "shutdown" as const, label: "Shut Down", icon: Power },
+    { a: "restart" as const, label: "Restart", icon: RotateCcw },
+    { a: "sleep" as const, label: "Sleep", icon: Moon },
+    { a: "lock" as const, label: "Lock", icon: Lock },
+  ];
+
+  return (
+    <div className="grid items-center gap-10 lg:grid-cols-[1fr_300px] lg:gap-16">
+      {/* Monitor */}
+      <div>
+        <div className="relative mx-auto max-w-2xl">
+          <div className="rounded-[18px] border border-border bg-card p-2.5 shadow-[0_40px_120px_-40px_rgb(0_0_0/0.9)]">
+            <div className="relative aspect-[16/10] overflow-hidden rounded-[10px] bg-black">
+              {state !== "off" && (
+                <div className={`absolute inset-0 origin-center ${state === "shutdown" ? "animate-collapse" : ""}`}>
+                  <div
+                    className={`absolute inset-0 bg-wallpaper transition-[opacity,filter] duration-[1400ms] ${
+                      asleep ? "opacity-0" : state === "restart" ? "opacity-0 duration-300" : "opacity-100"
+                    } ${state === "lock" ? "blur-md scale-105" : ""}`}
+                  />
+                  {state === "lock" && (
+                    <div className="absolute inset-0 grid place-items-center text-center text-foreground animate-rise">
+                      <div>
+                        <p className="text-5xl font-semibold tracking-[-0.04em] tabular-nums sm:text-7xl">9:41</p>
+                        <p className="mt-2 text-sm text-foreground/70">Locked from your phone</p>
+                      </div>
+                    </div>
+                  )}
+                  {state === "restart" && (
+                    <div className="absolute inset-0 grid place-items-center">
+                      <span className="size-6 animate-spin rounded-full border-2 border-foreground/20 border-t-foreground/80" />
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+          <div className="mx-auto h-10 w-24 bg-card [clip-path:polygon(18%_0,82%_0,100%_100%,0_100%)]" />
+          <div className="mx-auto h-1.5 w-44 rounded-full bg-card" />
+          <span
+            className={`absolute bottom-[3.6rem] right-6 size-1.5 rounded-full ${
+              isOff ? "bg-muted" : asleep ? "bg-amber animate-breathe" : "bg-foreground/80"
+            }`}
+          />
+        </div>
+        <div className="mx-auto mt-8 flex h-6 max-w-2xl items-center justify-center gap-3 font-mono text-xs text-muted-foreground">
+          {line ? (
+            <span key={line.text + line.ms} className="animate-rise">
+              <span className="text-success">200</span> {line.text} <span className="text-foreground/40">· {line.ms} ms · LAN</span>
+            </span>
+          ) : (
+            <span>Try the remote →</span>
+          )}
+        </div>
+      </div>
+
+      {/* Phone */}
+      <div className="mx-auto w-full max-w-[300px]">
+        <div className="rounded-[46px] border border-border bg-card p-2.5 shadow-[0_40px_100px_-30px_rgb(0_0_0/0.9)]">
+          <div className="rounded-[38px] bg-background px-4 pb-5 pt-3">
+            <div className="mx-auto mb-5 h-6 w-24 rounded-full bg-black" />
+            <div className="flex items-baseline justify-between px-1">
+              <p className="text-lg font-semibold tracking-tight">Remote</p>
+              <p className="text-[11px] text-muted-foreground">1 PC</p>
+            </div>
+            <div className="mt-3 rounded-3xl bg-card p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-semibold">Studio PC</p>
+                  <p className="font-mono text-[10px] text-muted-foreground">192.168.1.24</p>
+                </div>
+                <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                  <span className={`size-1.5 rounded-full ${isOff ? "bg-destructive" : asleep ? "bg-amber" : "bg-success"}`} />
+                  {isOff ? "Offline" : asleep ? "Asleep" : "Online"}
+                </span>
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                {buttons.map((b) => (
+                  <button
+                    key={b.a}
+                    type="button"
+                    disabled={isOff}
+                    onClick={() => fire(b.a)}
+                    className={`flex flex-col items-center gap-1.5 rounded-2xl bg-secondary py-3.5 text-[11px] font-medium transition-[transform,background-color] active:scale-95 enabled:hover:bg-accent disabled:opacity-35 ${
+                      b.a === "shutdown" ? "text-destructive" : ""
+                    }`}
+                  >
+                    <b.icon className="size-4" />
+                    {b.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => fire("wake")}
+                disabled={!isOff && !asleep}
+                className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-2xl bg-primary py-3 text-[12px] font-semibold text-primary-foreground transition-[transform,opacity] active:scale-95 disabled:opacity-35"
+              >
+                <Zap className="size-3.5" /> Wake PC
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
