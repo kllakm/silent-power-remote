@@ -4,7 +4,7 @@ Turn your Windows PC off, restart it, put it to sleep or lock it — from your p
 
 SilentPower is a tiny Windows service plus a mobile-friendly web remote. Install it once, scan a QR code, and your phone becomes a power button for your PC. No tray icon, no accounts, no subscriptions.
 
-**Website & web remote:** https://silent-power.kllakm.workers.dev
+**Website & web remote:** https://silentpower.kumalabs.cc
 
 ## Features
 
