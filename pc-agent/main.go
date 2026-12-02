@@ -7,6 +7,7 @@
 //	SilentPowerAgent.exe --install    install and start the service
 //	SilentPowerAgent.exe --uninstall  stop and remove the service
 //	SilentPowerAgent.exe --pair       show the pairing QR code in the browser
+//	SilentPowerAgent.exe --reset-pairing  unpair all devices and show a new QR code
 package main
 
 import (
@@ -82,6 +83,7 @@ func main() {
 	install := flag.Bool("install", false, "install and start the service")
 	uninstall := flag.Bool("uninstall", false, "stop and remove the service")
 	pair := flag.Bool("pair", false, "show the pairing QR code")
+	resetPair := flag.Bool("reset-pairing", false, "unpair every phone and browser, then show a new QR code")
 	flag.StringVar(&relayOverride, "relay-url", "", "Cloudflare relay URL (saved to config)")
 	flag.Parse()
 
@@ -92,6 +94,8 @@ func main() {
 		exitOn(removeService())
 	case *pair:
 		exitOn(showPairing())
+	case *resetPair:
+		exitOn(resetPairing())
 	default:
 		isService, err := svc.IsWindowsService()
 		exitOn(err)
@@ -550,6 +554,62 @@ func lockSession() error {
 }
 
 // ---------- pairing ----------
+
+// resetPairing issues a new ID and token so every previously paired device
+// loses access. A new ID is required because the relay room binds to the
+// first token it sees and would reject a new one under the old ID.
+func resetPairing() error {
+	if !windows.GetCurrentProcessToken().IsElevated() {
+		exe, err := os.Executable()
+		if err != nil {
+			return err
+		}
+		verb, _ := windows.UTF16PtrFromString("runas")
+		file, _ := windows.UTF16PtrFromString(exe)
+		args, _ := windows.UTF16PtrFromString("--reset-pairing")
+		return windows.ShellExecute(0, verb, file, args, nil, windows.SW_HIDE)
+	}
+	if b, err := os.ReadFile(configFile); err == nil {
+		cfg := &Config{}
+		_ = json.Unmarshal(b, cfg)
+		cfg.ID, cfg.Token = "", ""
+		nb, _ := json.MarshalIndent(cfg, "", "  ")
+		if err := os.WriteFile(configFile, nb, 0o600); err != nil {
+			return err
+		}
+	}
+	if _, err := loadOrCreateConfig(); err != nil {
+		return err
+	}
+	if err := restartService(); err != nil {
+		return err
+	}
+	return showPairing()
+}
+
+func restartService() error {
+	m, err := mgr.Connect()
+	if err != nil {
+		return err
+	}
+	defer m.Disconnect()
+	s, err := m.OpenService(serviceName)
+	if err != nil {
+		return err
+	}
+	defer s.Close()
+	if st, err := s.Query(); err == nil && st.State != svc.Stopped {
+		if _, err := s.Control(svc.Stop); err == nil {
+			for i := 0; i < 40; i++ {
+				time.Sleep(250 * time.Millisecond)
+				if st, err := s.Query(); err == nil && st.State == svc.Stopped {
+					break
+				}
+			}
+		}
+	}
+	return s.Start()
+}
 
 func pairingURL(cfg *Config) string {
 	q := url.Values{}

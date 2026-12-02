@@ -28,6 +28,7 @@ Source: "assets\SilentPower.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\SilentPower - Pair a Phone"; Filename: "{app}\SilentPowerAgent.exe"; Parameters: "--pair"; IconFilename: "{app}\SilentPowerAgent.exe"; Comment: "Show the QR code to pair a phone"
+Name: "{autoprograms}\SilentPower - Reset Pairing"; Filename: "{app}\SilentPowerAgent.exe"; Parameters: "--reset-pairing"; IconFilename: "{app}\SilentPowerAgent.exe"; Comment: "Unpair every phone and browser, then show a new QR code"
 
 [Run]
 ; Open TCP 8765 on private networks
