@@ -46,7 +46,6 @@ const (
 	configDir    = `C:\ProgramData\SilentPowerAgent`
 	configFile   = configDir + `\config.json`
 	pairHTMLFile = configDir + `\pair.html`
-	defaultRelay = "https://pc-power-relay.YOUR-SUBDOMAIN.workers.dev"
 )
 
 // relayOverride is set from --relay-url and saved into config.json.
@@ -55,6 +54,9 @@ var relayOverride string
 // webAppURL is the published web remote. Override at build time:
 // go build -ldflags "-X main.webAppURL=https://your-app.example"
 var webAppURL = "https://your-app.lovable.app"
+
+// defaultRelay is the Cloudflare relay. Override at build time with -X main.defaultRelay=...
+var defaultRelay = "https://pc-power-relay.YOUR-SUBDOMAIN.workers.dev"
 
 type Config struct {
 	ID       string `json:"id"`

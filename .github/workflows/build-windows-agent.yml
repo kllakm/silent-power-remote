@@ -19,6 +19,7 @@ jobs:
       GOARCH: amd64
       # Set this repository variable to your published web app URL
       WEB_APP_URL: ${{ vars.WEB_APP_URL || 'https://your-app.lovable.app' }}
+      RELAY_URL: ${{ vars.RELAY_URL || 'https://pc-power-relay.YOUR-SUBDOMAIN.workers.dev' }}
     defaults:
       run:
         working-directory: pc-agent
@@ -34,7 +35,7 @@ jobs:
         shell: pwsh
         run: |
           go mod tidy
-          go build -trimpath -ldflags="-s -w -H=windowsgui -X main.webAppURL=$env:WEB_APP_URL" -o SilentPowerAgent.exe .
+          go build -trimpath -ldflags="-s -w -H=windowsgui -X main.webAppURL=$env:WEB_APP_URL -X main.defaultRelay=$env:RELAY_URL" -o SilentPowerAgent.exe .
 
       - name: Install Inno Setup
         run: choco install innosetup -y --no-progress
