@@ -1,0 +1,45 @@
+import { useEffect, useRef, useState } from "react";
+
+/** Camera QR scanner. html5-qrcode is imported inside the effect so it never runs during SSR. */
+export function QrScanner({ onResult }: { onResult: (text: string) => void }) {
+  const [error, setError] = useState<string | null>(null);
+  const done = useRef(false);
+  const cb = useRef(onResult);
+  cb.current = onResult;
+
+  useEffect(() => {
+    let scanner: { stop: () => Promise<void>; isScanning: boolean } | null = null;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { Html5Qrcode } = await import("html5-qrcode");
+        if (cancelled) return;
+        const s = new Html5Qrcode("qr-reader");
+        scanner = s;
+        await s.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 230, height: 230 } },
+          (text) => {
+            if (done.current) return;
+            done.current = true;
+            cb.current(text);
+          },
+          () => undefined,
+        );
+      } catch {
+        setError("Camera unavailable. Allow camera access, or use manual pairing below.");
+      }
+    })();
+    return () => {
+      cancelled = true;
+      if (scanner?.isScanning) scanner.stop().catch(() => undefined);
+    };
+  }, []);
+
+  return (
+    <div>
+      <div id="qr-reader" className="aspect-square w-full overflow-hidden rounded-xl bg-muted" />
+      {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
+    </div>
+  );
+}

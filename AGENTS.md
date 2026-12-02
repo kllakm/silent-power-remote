@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Paired PCs live only in browser localStorage (`paired_pcs`); no backend database — the product is local-first with zero accounts.
+- Release download URLs live only in `src/config/links.ts` so releases are updated in one place.
+- Capacitor and html5-qrcode are loaded via dynamic import inside effects/handlers — they touch browser APIs and must not run during SSR.
+- `pc-agent/` is a standalone CGO-free Go module (Windows only); the web remote URL embedded in its QR code is set at build time with `-X main.webAppURL`.
+- Remote commands try the PC on the LAN first (1.5s timeout), then fall back to the Cloudflare relay (`cloudflare-relay/`, URL in `RELAY_URL`); the Go agent keeps an outbound WebSocket to the relay so HTTPS browsers work without mixed-content issues.
+- `cloudflare-relay/` is a separate Worker project (own package.json/tsconfig), excluded from the app's tsconfig and eslint.

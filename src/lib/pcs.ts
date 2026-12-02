@@ -1,0 +1,161 @@
+import { RELAY_URL } from "@/config/links";
+
+export interface PairedPC {
+  id: string;
+  name: string;
+  token: string;
+  ip: string;
+  port: number;
+  mac: string;
+}
+
+export type PowerAction = "shutdown" | "restart" | "sleep" | "lock";
+
+export const STORAGE_KEY = "paired_pcs";
+export const DEFAULT_PORT = 8765;
+
+export function loadPCs(): PairedPC[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? (parsed as PairedPC[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function savePCs(pcs: PairedPC[]): void {
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(pcs));
+}
+
+/** Insert or replace a PC by id. */
+export function upsertPC(list: PairedPC[], pc: PairedPC): PairedPC[] {
+  const i = list.findIndex((p) => p.id === pc.id);
+  if (i === -1) return [...list, pc];
+  const next = [...list];
+  next[i] = pc;
+  return next;
+}
+
+export function hasPairingParams(params: URLSearchParams): boolean {
+  return Boolean(params.get("id") && params.get("token"));
+}
+
+/** Build a PC from URL params; returns null when id, token or ip is missing. */
+export function pcFromParams(params: URLSearchParams): PairedPC | null {
+  const id = params.get("id")?.trim();
+  const token = params.get("token")?.trim();
+  const ip = params.get("ip")?.trim();
+  if (!id || !token || !ip) return null;
+  const port = Number(params.get("port"));
+  return {
+    id,
+    token,
+    ip,
+    port: Number.isInteger(port) && port > 0 && port < 65536 ? port : DEFAULT_PORT,
+    mac: normalizeMac(params.get("mac") ?? ""),
+    name: params.get("name")?.trim() || ip,
+  };
+}
+
+/** Accept a scanned QR payload: a pairing URL, a bare query string or JSON. */
+export function pcFromQrText(text: string): PairedPC | null {
+  const t = text.trim();
+  if (t.startsWith("{")) {
+    try {
+      const o = JSON.parse(t) as Record<string, unknown>;
+      const p = new URLSearchParams();
+      for (const [k, v] of Object.entries(o)) if (v != null) p.set(k, String(v));
+      return pcFromParams(p);
+    } catch {
+      return null;
+    }
+  }
+  try {
+    return pcFromParams(new URL(t).searchParams);
+  } catch {
+    return pcFromParams(new URLSearchParams(t.replace(/^\?/, "")));
+  }
+}
+
+export function normalizeMac(mac: string): string {
+  const hex = mac.replace(/[^0-9a-fA-F]/g, "").toUpperCase();
+  if (hex.length !== 12) return "";
+  return hex.match(/.{2}/g)!.join(":");
+}
+
+const base = (pc: PairedPC) => `http://${pc.ip}:${pc.port}`;
+const relay = () => RELAY_URL.replace(/\/+$/, "");
+
+export type ConnectionMode = "lan" | "cloud" | "offline";
+export interface PingResult {
+  online: boolean;
+  mode: ConnectionMode;
+}
+
+async function fetchWithTimeout(url: string, init: RequestInit = {}, timeoutMs = 1500): Promise<Response> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: ctrl.signal, cache: "no-store" });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** LAN first; if unreachable or blocked by mixed-content rules, ask the cloud relay. */
+export async function ping(pc: PairedPC): Promise<PingResult> {
+  try {
+    const res = await fetchWithTimeout(`${base(pc)}/ping`);
+    if (res.ok) return { online: true, mode: "lan" };
+  } catch {
+    /* fall through to relay */
+  }
+  try {
+    const res = await fetchWithTimeout(`${relay()}/status?id=${encodeURIComponent(pc.id)}`, {}, 4000);
+    if (res.ok) {
+      const data = (await res.json()) as { online?: boolean };
+      if (data.online) return { online: true, mode: "cloud" };
+    }
+  } catch {
+    /* offline */
+  }
+  return { online: false, mode: "offline" };
+}
+
+/** Sends a power action over the LAN, falling back to the cloud relay. Returns the path used. */
+export async function sendPower(pc: PairedPC, action: PowerAction): Promise<"lan" | "cloud"> {
+  let lanRes: Response | null = null;
+  try {
+    lanRes = await fetchWithTimeout(`${base(pc)}/power?action=${action}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${pc.token}` },
+    });
+  } catch {
+    lanRes = null; // unreachable or blocked: use relay
+  }
+  if (lanRes) {
+    if (lanRes.status === 401) throw new Error("The PC rejected the pairing token. Pair it again.");
+    if (!lanRes.ok) throw new Error(`The PC answered with an error (${lanRes.status}).`);
+    return "lan";
+  }
+  let res: Response;
+  try {
+    res = await fetchWithTimeout(
+      `${relay()}/power`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deviceId: pc.id, token: pc.token, action }),
+      },
+      8000,
+    );
+  } catch {
+    throw new Error(`Couldn't reach ${pc.name} on Wi-Fi or through the cloud.`);
+  }
+  if (res.status === 401) throw new Error("The PC rejected the pairing token. Pair it again.");
+  if (res.status === 404) throw new Error(`${pc.name} is offline.`);
+  if (!res.ok) throw new Error(`The cloud relay answered with an error (${res.status}).`);
+  return "cloud";
+}
