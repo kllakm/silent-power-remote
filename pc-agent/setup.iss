@@ -23,6 +23,9 @@ UninstallDisplayName={#AppName}
 [Files]
 Source: "SilentPowerAgent.exe"; DestDir: "{app}"; Flags: ignoreversion
 
+[Icons]
+Name: "{autoprograms}\SilentPower - Pair a Phone"; Filename: "{app}\SilentPowerAgent.exe"; Parameters: "--pair"; Comment: "Show the QR code to pair a phone"
+
 [Run]
 ; Open TCP 8765 on private networks
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""SilentPower Agent"""; Flags: runhidden waituntilterminated
