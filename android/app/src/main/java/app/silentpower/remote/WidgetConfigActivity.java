@@ -22,8 +22,11 @@ public class WidgetConfigActivity extends Activity {
     private int widgetId;
     private boolean full;
     @Override public void onCreate(Bundle state) {
-        ControlAppearance.theme(this, false);
+        dark = ControlAppearance.dark(this, ControlStore.read(this));
+        setTheme(dark ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar);
         super.onCreate(state);
+        getWindow().setStatusBarColor(bg()); getWindow().setNavigationBarColor(bg());
+        if (!dark && android.os.Build.VERSION.SDK_INT >= 23) getWindow().getDecorView().setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | (android.os.Build.VERSION.SDK_INT >= 26 ? android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0));
         setResult(RESULT_CANCELED);
         widgetId = getIntent().getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
         if (!pinMode() && !RemoteWidget.validId(this, widgetId)) { finish(); return; }
@@ -31,11 +34,49 @@ public class WidgetConfigActivity extends Activity {
         try { build(); }
         catch (Exception error) { Toast.makeText(this, "Couldn't load PCs. Open SilentPower first.", Toast.LENGTH_LONG).show(); finish(); }
     }
+    // Widget setup mirrors the in-app dialogs (SilentPower palette, follows the in-app theme).
+    private boolean dark = true;
+    private int bg() { return dark ? 0xFF1C1C1C : 0xFFF4F4F4; }
+    private int card() { return dark ? 0xFF262626 : 0xFFFFFFFF; }
+    private int fg() { return dark ? 0xFFF2F2F2 : 0xFF1F1F1F; }
+    private int muted() { return dark ? 0xFFA3A3A3 : 0xFF6B6B6B; }
+    private int line() { return dark ? 0x2EFFFFFF : 0x2E1F1F1F; }
+    private android.graphics.drawable.GradientDrawable shape(int fill, int stroke, int radius) {
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+        d.setColor(fill); d.setCornerRadius(dp(radius)); if (stroke != 0) d.setStroke(dp(1), stroke); return d;
+    }
+    private Button button(String text, boolean primary) {
+        Button b = new Button(this);
+        b.setText(text); b.setAllCaps(false); b.setTextSize(16); b.setStateListAnimator(null);
+        b.setTextColor(primary ? (dark ? 0xFF1F1F1F : 0xFFFAFAFA) : fg());
+        b.setBackground(primary ? shape(dark ? 0xFFF2F2F2 : 0xFF1F1F1F, 0, 14) : shape(0x00000000, line(), 14));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(52)); lp.topMargin = dp(12); b.setLayoutParams(lp);
+        return b;
+    }
+    private Spinner picker(ArrayList<String> items, String description) {
+        Spinner s = new Spinner(this, Spinner.MODE_DROPDOWN);
+        ArrayAdapter<String> a = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, items) {
+            private android.view.View style(android.view.View v, boolean drop) {
+                TextView t = (TextView) v; t.setTextColor(fg()); t.setTextSize(16);
+                t.setPadding(dp(16), drop ? dp(14) : 0, dp(16), drop ? dp(14) : 0);
+                t.setSingleLine(true); t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                return t;
+            }
+            @Override public android.view.View getView(int i, android.view.View c, android.view.ViewGroup p) { return style(super.getView(i, c, p), false); }
+            @Override public android.view.View getDropDownView(int i, android.view.View c, android.view.ViewGroup p) { return style(super.getDropDownView(i, c, p), true); }
+        };
+        s.setAdapter(a); s.setContentDescription(description);
+        s.setBackground(shape(card(), line(), 14));
+        s.setPopupBackgroundDrawable(shape(card(), line(), 14));
+        s.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(56)));
+        return s;
+    }
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
     private TextView label(String text) {
         TextView label = new TextView(this);
         label.setText(text);
-        label.setTextSize(16);
+        label.setTextSize(15);
+        label.setTextColor(fg());
         label.setPadding(0, dp(20), 0, dp(8));
         return label;
     }
@@ -44,15 +85,17 @@ public class WidgetConfigActivity extends Activity {
         JSONArray devices = ControlStore.pcs(snapshot);
         LinearLayout form = new LinearLayout(this);
         form.setOrientation(LinearLayout.VERTICAL);
-        form.setPadding(dp(24), dp(48), dp(24), dp(24));
+        form.setPadding(dp(20), dp(24), dp(20), dp(24));
+        form.setBackground(shape(card(), line(), 20));
         TextView heading = label(full ? "All controls widget" : "Single action widget");
-        heading.setTextSize(24);
+        heading.setTextSize(20); heading.setGravity(android.view.Gravity.CENTER);
+        heading.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); heading.setPadding(0, 0, 0, dp(4));
         form.addView(heading);
         if (devices.length() == 0) {
             form.addView(label("Pair a PC in SilentPower first."));
-            Button open = new Button(this); open.setText("Open SilentPower"); open.setMinHeight(dp(48));
+            Button open = button("Open SilentPower", true);
             open.setOnClickListener((v) -> { startActivity(new Intent(this, MainActivity.class)); finish(); });
-            form.addView(open); setContentView(form); return;
+            form.addView(open); show(form); return;
         }
         JSONObject current = ControlStore.group(snapshot, "widgets").optJSONObject(String.valueOf(widgetId));
         ArrayList<String> names = new ArrayList<>();
@@ -62,21 +105,18 @@ public class WidgetConfigActivity extends Activity {
             if (pc != null) { names.add(pc.optString("name") + " · " + pc.optString("ip")); ids.add(pc.optString("id")); }
         }
         form.addView(label("PC"));
-        Spinner pcPicker = new Spinner(this);
-        ArrayAdapter<String> pcAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, names);
-        pcPicker.setAdapter(pcAdapter); pcPicker.setMinimumHeight(dp(56)); pcPicker.setContentDescription("PC");
+        Spinner pcPicker = picker(names, "PC");
         if (current != null) { int index = ids.indexOf(current.optString("deviceId")); if (index >= 0) pcPicker.setSelection(index); }
         form.addView(pcPicker);
-        Spinner actionPicker = new Spinner(this);
         ArrayList<String> actions = new ArrayList<>();
         for (String action : ControlRules.ACTIONS) actions.add(ControlRules.label(action));
-        actionPicker.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, actions));
-        actionPicker.setMinimumHeight(dp(56)); actionPicker.setContentDescription("Action");
+        Spinner actionPicker = picker(actions, "Action");
         if (current != null) { for (int i = 0; i < ControlRules.ACTIONS.length; i++) if (ControlRules.ACTIONS[i].equals(current.optString("action"))) actionPicker.setSelection(i); }
         if (!full) { form.addView(label("Action")); form.addView(actionPicker); }
-        Button save = new Button(this); save.setText(pinMode() ? "Add widget" : "Save widget"); save.setMinHeight(dp(56));
+        Button save = button(pinMode() ? "Add widget" : "Save widget", true);
+        ((LinearLayout.LayoutParams) save.getLayoutParams()).topMargin = dp(24);
         form.addView(save);
-        Button cancel = new Button(this); cancel.setText("Cancel"); cancel.setMinHeight(dp(48)); cancel.setOnClickListener((v) -> finish()); form.addView(cancel);
+        Button cancel = button("Cancel", false); cancel.setOnClickListener((v) -> finish()); form.addView(cancel);
         save.setOnClickListener((v) -> {
             try {
                 String id = ids.get(pcPicker.getSelectedItemPosition());
@@ -101,6 +141,13 @@ public class WidgetConfigActivity extends Activity {
                 finish();
             } catch (Exception error) { Toast.makeText(this, "Couldn't save this widget. Open SilentPower and try again.", Toast.LENGTH_LONG).show(); }
         });
-        android.widget.ScrollView scroll = new android.widget.ScrollView(this); scroll.addView(form); setContentView(scroll);
+        show(form);
+    }
+    private void show(LinearLayout form) {
+        android.widget.FrameLayout page = new android.widget.FrameLayout(this);
+        page.setPadding(dp(16), dp(48), dp(16), dp(24)); page.setBackgroundColor(bg());
+        page.addView(form, new android.widget.FrameLayout.LayoutParams(-1, -2));
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.setFillViewport(true); scroll.setBackgroundColor(bg()); scroll.addView(page); setContentView(scroll);
     }
 }

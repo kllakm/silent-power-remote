@@ -54,4 +54,5 @@ use the editor.
 - Android-only route transitions use TanStack view transitions with a reduced-motion-aware fallback; browser navigation stays unanimated.
 - Native controls share four TileService slots and two RemoteViews widget providers; pass only assignment references in intents, re-read pairing/settings before commands, and use a non-exported native activity for confirmation/status rather than background activity trampolines.
 - Widget pinning configures a saved, expiring draft before the system prompt and finalizes it through an explicit nonce-bound callback; launchers do not automatically run configuration for requestPinAppWidget.
-- Native tile/widget dialogs and widget setup follow the phone's system light/dark mode, not the in-app theme, because they appear outside the app.
+- Native tile/widget dialogs follow the phone's system light/dark mode (they appear outside the app); widget setup instead mirrors the in-app dialog styling and theme so its pickers stay legible.
+- Remote screens scale rem to 17px via `html:has(.remote-app)` for readability on dense phones; the landing page keeps 16px.

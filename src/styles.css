@@ -385,3 +385,6 @@
   right: 8px;
   top: 8px;
 }
+
+/* Remote screens scale up slightly (rem-based) so text stays readable on high-density phones; landing unaffected. */
+html:has(.remote-app) { font-size: 17px; }
