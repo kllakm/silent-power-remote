@@ -9,3 +9,5 @@
 - [x] Replace Android download footer with a centered donation button opening the browser
 - [x] Harden first relay registration with token-derived IDs, retain existing registrations, and verify agent/relay compatibility
 - [x] App-style remote: title bar, filters, PC detail page, swipe quick actions, settings; landing demo matches
+
+- [x] Mobile accessibility: spacious PC menus, larger tap targets, accessible swipe selectors and scrollable dialogs

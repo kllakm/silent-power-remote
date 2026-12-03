@@ -46,3 +46,5 @@ use the editor.
 - The landing page `LiveDemo` phone mirrors the remote's PC detail screen; update it whenever that layout changes.
 - Android CI APKs are signed with the committed `android/app/silentpower-debug.keystore` — a fixed key lets new APKs install over old ones (random runner debug keys broke updates).
 - Wake-on-LAN sends to 255.255.255.255 and the PC's /24 subnet broadcast, succeeding if any send works — global broadcast alone is unreliable on some Android networks.
+
+- Scope remote touch sizing to `.remote-app`, with `.remote-menu` / `.remote-dialog` on Radix portals, so Android and web share accessible controls without changing the landing page.

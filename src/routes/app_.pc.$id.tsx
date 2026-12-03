@@ -4,8 +4,20 @@ import { Copy, MoreVertical, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,9 +41,15 @@ export const Route = createFileRoute("/app_/pc/$id")({
   head: () => ({
     meta: [
       { title: "PC — SilentPower" },
-      { name: "description", content: "Status, controls and connection details for one paired PC." },
+      {
+        name: "description",
+        content: "Status, controls and connection details for one paired PC.",
+      },
       { property: "og:title", content: "SilentPower Remote" },
-      { property: "og:description", content: "Status, controls and connection details for one paired PC." },
+      {
+        property: "og:description",
+        content: "Status, controls and connection details for one paired PC.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -58,10 +76,13 @@ function PCDetail() {
   if (pc === undefined) return <AppBar title="" back />;
   if (pc === null)
     return (
-      <div className="remote-app min-h-screen">
+      <div className="remote-app min-h-dvh">
         <AppBar title="Not found" back />
         <p className="px-6 py-16 text-center text-sm text-muted-foreground">
-          This PC isn't paired on this device. <Link to="/app" className="text-link">Back to your PCs</Link>
+          This PC isn't paired on this device.{" "}
+          <Link to="/app" className="text-link">
+            Back to your PCs
+          </Link>
         </p>
       </div>
     );
@@ -98,21 +119,27 @@ function PCDetail() {
   ];
 
   return (
-    <div className="remote-app min-h-screen pb-[env(safe-area-inset-bottom)]">
+    <div className="remote-app min-h-dvh pb-[env(safe-area-inset-bottom)]">
       <AppBar
         title={pc.name}
         back
         actions={
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button size="icon" variant="ghost" className="rounded-full" aria-label="More options">
+              <Button
+                size="icon"
+                variant="ghost"
+                className="rounded-full"
+                aria-label="More options"
+              >
                 <MoreVertical className="size-5" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" className="remote-menu" sideOffset={8}>
               <DropdownMenuItem onSelect={() => setRenaming(true)}>
                 <Pencil /> Rename
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
               <DropdownMenuItem className="text-destructive" onSelect={() => setRemoving(true)}>
                 <Trash2 /> Remove PC
               </DropdownMenuItem>
@@ -128,7 +155,9 @@ function PCDetail() {
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-lg font-semibold">{pc.name}</p>
-            <p className="text-xs text-muted-foreground">Windows · last seen {formatLastSeen(lastSeen[pc.id]).toLowerCase()}</p>
+            <p className="text-xs text-muted-foreground">
+              Windows · last seen {formatLastSeen(lastSeen[pc.id]).toLowerCase()}
+            </p>
           </div>
           <StatusPill conn={conn} />
         </div>
@@ -159,24 +188,44 @@ function PCDetail() {
               onClick={() => go("wake")}
             >
               <ACTION_META.wake.icon /> Wake PC
-              {!native && <span className="text-xs font-normal text-muted-foreground">· Android app only</span>}
+              {!native && (
+                <span className="text-xs font-normal text-muted-foreground">
+                  · Android app only
+                </span>
+              )}
             </Button>
           </div>
         </Section>
 
         <Section title="Connection">
-          <Row label="Remote control" value={conn?.online ? (conn.mode === "lan" ? "Local network" : "Cloud relay") : "Unavailable"} />
-          <Row label="Wake-on-LAN" value={native ? (pc.mac ? "Local network" : "Needs MAC address") : "Android app only"} />
+          <Row
+            label="Remote control"
+            value={
+              conn?.online ? (conn.mode === "lan" ? "Local network" : "Cloud relay") : "Unavailable"
+            }
+          />
+          <Row
+            label="Wake-on-LAN"
+            value={native ? (pc.mac ? "Local network" : "Needs MAC address") : "Android app only"}
+          />
         </Section>
 
         <Section title="Technical information">
           {info.map(([label, value]) => (
-            <div key={label} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border px-4 py-3 last:border-0">
+            <div
+              key={label}
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border px-4 py-3 last:border-0"
+            >
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">{label}</p>
                 <p className="truncate font-mono text-sm">{value}</p>
               </div>
-              <Button size="icon" variant="ghost" aria-label={`Copy ${label}`} onClick={() => copy(label, value)}>
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label={`Copy ${label}`}
+                onClick={() => copy(label, value)}
+              >
                 <Copy className="size-4" />
               </Button>
             </div>
@@ -185,7 +234,7 @@ function PCDetail() {
       </main>
 
       <AlertDialog open={confirm !== null} onOpenChange={(o) => !o && setConfirm(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="remote-dialog">
           <AlertDialogHeader>
             <AlertDialogTitle>
               {confirm && ACTION_META[confirm].label} {pc.name}?
@@ -194,16 +243,20 @@ function PCDetail() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => confirm && go(confirm)}>{confirm && ACTION_META[confirm].label}</AlertDialogAction>
+            <AlertDialogAction onClick={() => confirm && go(confirm)}>
+              {confirm && ACTION_META[confirm].label}
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
       <AlertDialog open={removing} onOpenChange={setRemoving}>
-        <AlertDialogContent>
+        <AlertDialogContent className="remote-dialog">
           <AlertDialogHeader>
             <AlertDialogTitle>Remove {pc.name}?</AlertDialogTitle>
-            <AlertDialogDescription>You'll need to scan its QR code again to control it from this device.</AlertDialogDescription>
+            <AlertDialogDescription>
+              You'll need to scan its QR code again to control it from this device.
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
@@ -220,9 +273,10 @@ function PCDetail() {
       </AlertDialog>
 
       <Dialog open={renaming} onOpenChange={setRenaming}>
-        <DialogContent>
+        <DialogContent className="remote-dialog">
           <DialogHeader>
             <DialogTitle>Rename PC</DialogTitle>
+            <DialogDescription>Choose a name for this PC on this device.</DialogDescription>
           </DialogHeader>
           <form
             className="grid gap-3"

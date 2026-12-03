@@ -1,6 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight, Coffee, Download, Globe, Vibrate, ShieldCheck, Hand } from "lucide-react";
 import { toast } from "sonner";
+import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
+import { RadioGroup } from "@/components/ui/radio-group";
+import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { AppBar, Section } from "@/components/remote/AppBar";
 import { ACTION_META } from "@/components/remote/actions";
@@ -12,9 +15,15 @@ export const Route = createFileRoute("/app_/settings")({
   head: () => ({
     meta: [
       { title: "Settings — SilentPower" },
-      { name: "description", content: "Swipe actions, confirmations and feedback for the SilentPower remote." },
+      {
+        name: "description",
+        content: "Swipe actions, confirmations and feedback for the SilentPower remote.",
+      },
       { property: "og:title", content: "SilentPower Remote settings" },
-      { property: "og:description", content: "Swipe actions, confirmations and feedback for the SilentPower remote." },
+      {
+        property: "og:description",
+        content: "Swipe actions, confirmations and feedback for the SilentPower remote.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -38,7 +47,7 @@ function SettingsPage() {
   };
 
   return (
-    <div className="remote-app min-h-screen pb-[env(safe-area-inset-bottom)]">
+    <div className="remote-app min-h-dvh pb-[env(safe-area-inset-bottom)]">
       <AppBar title="Settings" back />
       <main className="mx-auto max-w-xl px-4 pb-12">
         <Section title="Controls">
@@ -50,7 +59,13 @@ function SettingsPage() {
             onChange={(v) => update({ confirmPower: v })}
           />
           {native && (
-            <Toggle icon={Vibrate} label="Haptic feedback" hint="Vibrate when you tap or swipe" checked={settings.haptics} onChange={(v) => update({ haptics: v })} />
+            <Toggle
+              icon={Vibrate}
+              label="Haptic feedback"
+              hint="Vibrate when you tap or swipe"
+              checked={settings.haptics}
+              onChange={(v) => update({ haptics: v })}
+            />
           )}
         </Section>
 
@@ -64,9 +79,23 @@ function SettingsPage() {
           />
           {settings.swipeEnabled && (
             <>
-              {!native && <p className="border-b border-border px-4 py-2.5 text-xs text-muted-foreground">Wake is available as a swipe action in the Android app.</p>}
-              <Picker label="Swipe right" value={settings.swipeRight} native={native} onChange={(a) => update({ swipeRight: a })} />
-              <Picker label="Swipe left" value={settings.swipeLeft} native={native} onChange={(a) => update({ swipeLeft: a })} />
+              {!native && (
+                <p className="border-b border-border px-4 py-2.5 text-xs text-muted-foreground">
+                  Wake is available as a swipe action in the Android app.
+                </p>
+              )}
+              <Picker
+                label="Swipe right"
+                value={settings.swipeRight}
+                native={native}
+                onChange={(a) => update({ swipeRight: a })}
+              />
+              <Picker
+                label="Swipe left"
+                value={settings.swipeLeft}
+                native={native}
+                onChange={(a) => update({ swipeLeft: a })}
+              />
             </>
           )}
         </Section>
@@ -74,13 +103,22 @@ function SettingsPage() {
         <Section title="Support">
           <LinkRow icon={Coffee} label="Buy me a coffee" onClick={donate} />
           {!native && (
-            <Link to="/" hash="download" className="flex items-center gap-3 px-4 py-3.5 text-sm hover:bg-secondary">
+            <Link
+              to="/"
+              hash="download"
+              className="flex items-center gap-3 px-4 py-3.5 text-sm hover:bg-secondary"
+            >
               <Download className="size-4 text-muted-foreground" />
               <span className="flex-1">Get the Windows service & Android app</span>
               <ChevronRight className="size-4 text-muted-foreground" />
             </Link>
           )}
-          <a href="https://www.kumalabs.cc" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 border-t border-border px-4 py-3.5 text-sm hover:bg-secondary">
+          <a
+            href="https://www.kumalabs.cc"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-3 border-t border-border px-4 py-3.5 text-sm hover:bg-secondary"
+          >
             <Globe className="size-4 text-muted-foreground" />
             <span className="flex-1">Kumalabs website</span>
             <ChevronRight className="size-4 text-muted-foreground" />
@@ -120,42 +158,72 @@ function Toggle({
   );
 }
 
-function Picker({ label, value, native, onChange }: { label: string; value: QuickAction; native: boolean; onChange: (a: QuickAction) => void }) {
+function Picker({
+  label,
+  value,
+  native,
+  onChange,
+}: {
+  label: string;
+  value: QuickAction;
+  native: boolean;
+  onChange: (a: QuickAction) => void;
+}) {
   return (
     <div className="border-b border-border px-4 py-3.5 last:border-0">
       <p className="text-sm">{label}</p>
-      <div className={`mt-2.5 grid gap-1.5 ${native ? "grid-cols-6" : "grid-cols-5"}`} role="radiogroup" aria-label={label}>
+      <RadioGroup
+        className="mt-3 grid grid-cols-3 gap-2"
+        value={value}
+        onValueChange={(next) => {
+          const action = CHOICES.find((choice) => choice === next);
+          if (action) onChange(action);
+        }}
+        aria-label={label}
+      >
         {CHOICES.filter((a) => native || a !== "wake").map((a) => {
           const m = a === "none" ? null : ACTION_META[a];
           const on = a === value;
           return (
-            <button
-              key={a}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              aria-label={m?.label ?? "Off"}
-              onClick={() => onChange(a)}
-              className={`flex h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-medium transition-colors ${
-                on ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {m ? <m.icon className="size-4" /> : <span className="text-sm leading-4">–</span>}
-              {m ? m.label.replace("Shut Down", "Off") : "None"}
-            </button>
+            <RadioGroupPrimitive.Item key={a} value={a} asChild>
+              <Button
+                variant="secondary"
+                aria-label={m?.label ?? "No action"}
+                className={`h-16 flex-col gap-1.5 rounded-xl text-xs font-medium ${
+                  on
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-secondary text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {m ? <m.icon className="size-4" /> : <span className="text-sm leading-4">–</span>}
+                {m ? m.label.replace("Shut Down", "Off") : "None"}
+              </Button>
+            </RadioGroupPrimitive.Item>
           );
         })}
-      </div>
+      </RadioGroup>
     </div>
   );
 }
 
-function LinkRow({ icon: Icon, label, onClick }: { icon: typeof Coffee; label: string; onClick: () => void }) {
+function LinkRow({
+  icon: Icon,
+  label,
+  onClick,
+}: {
+  icon: typeof Coffee;
+  label: string;
+  onClick: () => void;
+}) {
   return (
-    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 border-b border-border px-4 py-3.5 text-left text-sm hover:bg-secondary">
+    <Button
+      variant="ghost"
+      onClick={onClick}
+      className="h-auto w-full justify-start gap-3 whitespace-normal rounded-none border-b border-border px-4 py-3.5 text-left text-sm font-normal"
+    >
       <Icon className="size-4 text-muted-foreground" />
       <span className="flex-1">{label}</span>
       <ChevronRight className="size-4 text-muted-foreground" />
-    </button>
+    </Button>
   );
 }

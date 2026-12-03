@@ -6,8 +6,19 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,7 +35,16 @@ import { PCRow } from "@/components/remote/PCRow";
 import { ACTION_META, runAction, tapFeedback } from "@/components/remote/actions";
 import { useStatuses } from "@/components/remote/use-statuses";
 import { useRemoteSettings } from "@/components/remote/use-settings";
-import { DEFAULT_PORT, loadPCs, normalizeMac, pcFromParams, pcFromQrText, savePCs, upsertPC, type PairedPC } from "@/lib/pcs";
+import {
+  DEFAULT_PORT,
+  loadPCs,
+  normalizeMac,
+  pcFromParams,
+  pcFromQrText,
+  savePCs,
+  upsertPC,
+  type PairedPC,
+} from "@/lib/pcs";
 import { needsConfirm, type QuickAction } from "@/lib/settings";
 
 type Filter = "all" | "online" | "offline";
@@ -38,7 +58,10 @@ export const Route = createFileRoute("/app")({
   head: () => ({
     meta: [
       { title: "Remote — SilentPower" },
-      { name: "description", content: "Control your paired Windows PCs: shut down, restart, sleep, lock and wake." },
+      {
+        name: "description",
+        content: "Control your paired Windows PCs: shut down, restart, sleep, lock and wake.",
+      },
       { property: "og:title", content: "SilentPower Remote" },
       { property: "og:description", content: "Your PC power controls, on your phone." },
       { property: "og:type", content: "website" },
@@ -53,7 +76,10 @@ function Dashboard() {
   const [pcs, setPcs] = useState<PairedPC[]>([]);
   const [scanOpen, setScanOpen] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
-  const [pending, setPending] = useState<{ pc: PairedPC; action: Exclude<QuickAction, "none"> } | null>(null);
+  const [pending, setPending] = useState<{
+    pc: PairedPC;
+    action: Exclude<QuickAction, "none">;
+  } | null>(null);
   const { settings, native } = useRemoteSettings();
   const { status, lastSeen } = useStatuses(pcs);
 
@@ -95,10 +121,13 @@ function Dashboard() {
     const online = status[pc.id]?.online === true;
     return filter === "online" ? online : !online;
   });
-  const count = (f: Filter) => (f === "all" ? pcs.length : pcs.filter((p) => (status[p.id]?.online === true) === (f === "online")).length);
+  const count = (f: Filter) =>
+    f === "all"
+      ? pcs.length
+      : pcs.filter((p) => (status[p.id]?.online === true) === (f === "online")).length;
 
   return (
-    <div className="remote-app min-h-screen pb-[env(safe-area-inset-bottom)]">
+    <div className="remote-app min-h-dvh pb-[env(safe-area-inset-bottom)]">
       <AppBar
         title="SilentPower"
         actions={
@@ -109,7 +138,7 @@ function Dashboard() {
                   <Plus className="size-5" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="end" className="remote-menu" sideOffset={8}>
                 <DropdownMenuItem onSelect={() => setScanOpen(true)}>
                   <QrCode /> Scan QR code
                 </DropdownMenuItem>
@@ -118,7 +147,13 @@ function Dashboard() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button size="icon" variant="ghost" className="rounded-full" aria-label="Settings" asChild>
+            <Button
+              size="icon"
+              variant="ghost"
+              className="rounded-full"
+              aria-label="Settings"
+              asChild
+            >
               <Link to="/app/settings">
                 <Settings className="size-5" />
               </Link>
@@ -136,11 +171,14 @@ function Dashboard() {
                 to="/app"
                 search={f === "all" ? {} : { filter: f }}
                 replace
-                className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium capitalize transition-colors ${
-                  filter === f ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:text-foreground"
+                aria-current={filter === f ? "page" : undefined}
+                className={`inline-flex min-h-12 items-center gap-1 rounded-full px-3.5 py-2 text-[13px] font-medium capitalize transition-colors ${
+                  filter === f
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-secondary text-muted-foreground hover:text-foreground"
                 }`}
               >
-                {f} <span className="opacity-60">{count(f)}</span>
+                {f} <span className="text-inherit">{count(f)}</span>
               </Link>
             ))}
           </nav>
@@ -150,7 +188,9 @@ function Dashboard() {
           <div className="mt-6 rounded-2xl border border-dashed border-border p-10 text-center">
             <QrCode className="mx-auto size-10 text-muted-foreground" />
             <h2 className="mt-4 font-semibold">No PCs paired yet</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Install the Windows service, then scan the QR code it shows.</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Install the Windows service, then scan the QR code it shows.
+            </p>
             <Button className="mt-6 rounded-full" onClick={() => setScanOpen(true)}>
               <QrCode /> Scan QR code
             </Button>
@@ -163,21 +203,33 @@ function Dashboard() {
                 pc={pc}
                 conn={status[pc.id]}
                 lastSeen={lastSeen[pc.id]}
-                swipe={settings.swipeEnabled ? { left: webSafe(settings.swipeLeft, native), right: webSafe(settings.swipeRight, native) } : null}
+                swipe={
+                  settings.swipeEnabled
+                    ? {
+                        left: webSafe(settings.swipeLeft, native),
+                        right: webSafe(settings.swipeRight, native),
+                      }
+                    : null
+                }
                 onSwipe={(a) => swiped(pc, a)}
               />
             ))}
-            {shown.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">No {filter} PCs right now.</p>}
-            <button
-              type="button"
+            {shown.length === 0 && (
+              <p className="py-10 text-center text-sm text-muted-foreground">
+                No {filter} PCs right now.
+              </p>
+            )}
+            <Button
+              variant="ghost"
               onClick={() => setScanOpen(true)}
               className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-border py-4 text-sm text-muted-foreground hover:text-foreground"
             >
               <Plus className="size-4" /> Add PC
-            </button>
+            </Button>
             {settings.swipeEnabled && (
               <p className="pt-2 text-center text-xs text-muted-foreground">
-                Tip: swipe a PC right to {labelOf(webSafe(settings.swipeRight, native))}, left to {labelOf(webSafe(settings.swipeLeft, native))}.
+                Tip: swipe a PC right to {labelOf(webSafe(settings.swipeRight, native))}, left to{" "}
+                {labelOf(webSafe(settings.swipeLeft, native))}.
               </p>
             )}
           </div>
@@ -193,10 +245,12 @@ function Dashboard() {
       </main>
 
       <Dialog open={scanOpen} onOpenChange={setScanOpen}>
-        <DialogContent>
+        <DialogContent className="remote-dialog">
           <DialogHeader>
             <DialogTitle>Scan pairing code</DialogTitle>
-            <DialogDescription>Point your camera at the QR code shown on your PC.</DialogDescription>
+            <DialogDescription>
+              Point your camera at the QR code shown on your PC.
+            </DialogDescription>
           </DialogHeader>
           {scanOpen && (
             <QrScanner
@@ -222,7 +276,7 @@ function Dashboard() {
       />
 
       <AlertDialog open={pending !== null} onOpenChange={(o) => !o && setPending(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="remote-dialog">
           <AlertDialogHeader>
             <AlertDialogTitle>
               {pending && ACTION_META[pending.action].label} {pending?.pc.name}?
@@ -275,14 +329,23 @@ function ManualPairDialog({
       return;
     }
     const port = Number(get("port")) || DEFAULT_PORT;
-    onSave({ id: get("id") || `${ip}:${port}`, name: get("name") || ip, ip, port, token, mac: normalizeMac(get("mac")) });
+    onSave({
+      id: get("id") || `${ip}:${port}`,
+      name: get("name") || ip,
+      ip,
+      port,
+      token,
+      mac: normalizeMac(get("mac")),
+    });
   };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="remote-dialog">
         <DialogHeader>
           <DialogTitle>Pair manually</DialogTitle>
-          <DialogDescription>Find these details in C:\ProgramData\SilentPowerAgent\config.json on your PC.</DialogDescription>
+          <DialogDescription>
+            Find these details in C:\ProgramData\SilentPowerAgent\config.json on your PC.
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="grid gap-3">
           {[
