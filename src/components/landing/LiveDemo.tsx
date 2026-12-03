@@ -126,7 +126,10 @@ export function LiveDemo() {
             <div className="mx-auto mb-5 h-6 w-24 rounded-full bg-black" />
             {view === "list" ? (
               <>
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center border-b border-border pb-2.5">
+                <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-border pb-2.5">
+                  <span className="grid size-6 place-items-center rounded-md border border-border bg-background">
+                    <Power className="size-3" />
+                  </span>
                   <p className="text-[13px] font-semibold tracking-tight">SilentPower</p>
                   <span className="flex gap-2.5 text-muted-foreground">
                     <Plus className="size-4" />

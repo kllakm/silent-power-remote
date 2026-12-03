@@ -1,4 +1,5 @@
 # Roadmap
+
 - [x] Landing page, /app remote, Capacitor config, Go agent, Inno Setup, workflow
 - [x] Cloudflare relay (cloudflare-relay/) + LAN→Cloud failover in web app and Go agent
 - [x] Landing redesign with live demo + honest LAN-first/relay copy
@@ -11,3 +12,4 @@
 - [x] App-style remote: title bar, filters, PC detail page, swipe quick actions, settings; landing demo matches
 
 - [x] Mobile accessibility: spacious PC menus, larger tap targets, accessible swipe selectors and scrollable dialogs
+- [x] Android header power icon and system Back navigation to the PC list
