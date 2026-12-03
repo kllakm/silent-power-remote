@@ -6,6 +6,7 @@ import { ANDROID_APK_URL, DONATE_URL, GOOGLE_PLAY_URL, WINDOWS_SETUP_URL } from 
 import { hasPairingParams } from "@/lib/pcs";
 import { isNative } from "@/lib/wol";
 import { LiveDemo } from "@/components/landing/LiveDemo";
+import { AndroidShowcase } from "@/components/landing/AndroidShowcase";
 import { LanVisual, PacketVisual, QrVisual, TrayVisual } from "@/components/landing/FeatureVisuals";
 import heroDesk from "@/assets/hero-desk.jpg";
 import kumalabsIcon from "@/assets/kumalabs-icon-only.svg";
@@ -31,9 +32,9 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "SilentPower Remote — Turn your PC off from your phone" },
-      { name: "description", content: "A silent Windows service plus a phone remote. QR pairing, Wi-Fi-first control with a cloud fallback, Wake-on-LAN, no accounts." },
+      { name: "description", content: "Control your PC from your phone. Android widgets, Quick Settings tiles, Dark and Light themes, QR pairing and Wake-on-LAN. Local-first, optional relay, no accounts." },
       { property: "og:title", content: "SilentPower Remote" },
-      { property: "og:description", content: "Shut down, restart, sleep, lock and wake your PC from your phone. Wi-Fi first, relay when you are away." },
+      { property: "og:description", content: "Shut down, restart, sleep, lock and wake your PC. Discover Android home-screen widgets, Quick Settings tiles and themes, with optional relay fallback." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -70,6 +71,9 @@ function Landing() {
             </a>
             <a href="#features" className="hidden px-3 py-1 text-muted-foreground transition-colors hover:text-foreground sm:block">
               Features
+            </a>
+            <a href="#android" className="hidden px-3 py-1 text-muted-foreground transition-colors hover:text-foreground sm:block">
+              Android
             </a>
             <a href="#download" className="hidden px-3 py-1 text-muted-foreground transition-colors hover:text-foreground sm:block">
               Download
@@ -156,6 +160,8 @@ function Landing() {
           </div>
         </section>
 
+        <AndroidShowcase />
+
         {/* Download */}
         <section id="download" className="scroll-mt-12 border-t border-border py-24 sm:py-32">
           <div className="mx-auto max-w-6xl px-5">
@@ -192,7 +198,7 @@ function Landing() {
                   platform="Android 8+"
                   title="Android App"
                   file={`.apk${GOOGLE_PLAY_URL ? " · Google Play" : ""}`}
-                  body="Everything in the web remote, plus full Wake-on-LAN over Wi-Fi."
+                  body="Home-screen widgets, Quick Settings tiles, themes and full Wake-on-LAN on your local network."
                   href={ANDROID_APK_URL}
                   cta="Download APK"
                   icon={<AndroidLogo className="size-[18px]" />}

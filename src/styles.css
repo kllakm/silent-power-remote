@@ -147,6 +147,25 @@
 }
 
 /* Landing visuals */
+.android-phone {
+  height: 570px;
+  --background: oklch(0.165 0 0);
+  --card: oklch(0.215 0 0);
+  --secondary: oklch(0.26 0 0);
+  letter-spacing: 0;
+}
+.android-showcase-light .android-phone {
+  color-scheme: light;
+  --background: oklch(0.965 0 0);
+  --foreground: oklch(0.2 0 0);
+  --card: oklch(1 0 0);
+  --secondary: oklch(0.9 0 0);
+  --primary: oklch(0.2 0 0);
+  --primary-foreground: oklch(0.99 0 0);
+  --muted-foreground: oklch(0.47 0 0);
+  --border: oklch(0.2 0 0 / 13%);
+  --destructive: oklch(0.52 0.2 25);
+}
 :root,
 .dark {
   --wallpaper:
