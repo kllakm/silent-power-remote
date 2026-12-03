@@ -36,7 +36,7 @@ public class WidgetConfigActivity extends Activity {
     }
     // Widget setup mirrors the in-app dialogs (SilentPower palette, follows the in-app theme).
     private boolean dark = true;
-    private int bg() { return dark ? 0xFF1C1C1C : 0xFFF4F4F4; }
+    private int bg() { return dark ? 0xFF161616 : 0xFFF4F4F4; }
     private int card() { return dark ? 0xFF262626 : 0xFFFFFFFF; }
     private int fg() { return dark ? 0xFFF2F2F2 : 0xFF1F1F1F; }
     private int muted() { return dark ? 0xFFA3A3A3 : 0xFF6B6B6B; }
@@ -143,10 +143,39 @@ public class WidgetConfigActivity extends Activity {
         });
         show(form);
     }
+    /** App-style header: the SilentPower power mark tile beside the app name, as on the PC list. */
+    private LinearLayout brand() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        android.widget.ImageView mark = new android.widget.ImageView(this);
+        mark.setImageResource(R.drawable.ic_launcher_foreground);
+        mark.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        mark.setBackground(shape(0xFF0A0A0A, dark ? line() : 0, 12));
+        mark.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        row.addView(mark, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        LinearLayout text = new LinearLayout(this); text.setOrientation(LinearLayout.VERTICAL);
+        text.setPadding(dp(12), 0, 0, 0);
+        TextView name = new TextView(this); name.setText("SilentPower"); name.setTextSize(20);
+        name.setTextColor(fg()); name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        TextView sub = new TextView(this); sub.setText("Add a widget"); sub.setTextSize(13); sub.setTextColor(muted());
+        text.addView(name); text.addView(sub); row.addView(text);
+        return row;
+    }
     private void show(LinearLayout form) {
         android.widget.FrameLayout page = new android.widget.FrameLayout(this);
         page.setPadding(dp(16), dp(48), dp(16), dp(24)); page.setBackgroundColor(bg());
-        page.addView(form, new android.widget.FrameLayout.LayoutParams(-1, -2));
+        LinearLayout column = new LinearLayout(this); column.setOrientation(LinearLayout.VERTICAL);
+        column.addView(brand());
+        TextView intro = new TextView(this);
+        intro.setText(full ? "Pick a PC for a widget with Wake, Sleep, Shut Down, Restart and Lock." : "Pick a PC and the action this widget runs with one tap.");
+        intro.setTextSize(15); intro.setTextColor(muted()); intro.setPadding(dp(4), dp(20), dp(4), dp(16));
+        column.addView(intro);
+        column.addView(form, new LinearLayout.LayoutParams(-1, -2));
+        TextView foot = new TextView(this);
+        foot.setText("SilentPower by Kumalabs"); foot.setTextSize(12); foot.setTextColor(muted());
+        foot.setGravity(android.view.Gravity.CENTER); foot.setPadding(0, dp(24), 0, 0);
+        column.addView(foot);
+        page.addView(column, new android.widget.FrameLayout.LayoutParams(-1, -2));
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
         scroll.setFillViewport(true); scroll.setBackgroundColor(bg()); scroll.addView(page); setContentView(scroll);
     }

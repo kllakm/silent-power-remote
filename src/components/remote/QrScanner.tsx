@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 /** Camera QR scanner. html5-qrcode is imported inside the effect so it never runs during SSR. */
 export function QrScanner({ onResult }: { onResult: (text: string) => void }) {
   const [error, setError] = useState<string | null>(null);
+  // Android WebView flashes a "play" placeholder before the camera stream starts; keep video hidden until it plays.
+  const [ready, setReady] = useState(false);
   const done = useRef(false);
   const cb = useRef(onResult);
   cb.current = onResult;
@@ -33,6 +35,7 @@ export function QrScanner({ onResult }: { onResult: (text: string) => void }) {
           },
           () => undefined,
         );
+        if (!cancelled) setReady(true);
       } catch {
         setError("Camera unavailable. Allow camera access, or use manual pairing below.");
       }
@@ -45,7 +48,7 @@ export function QrScanner({ onResult }: { onResult: (text: string) => void }) {
 
   return (
     <div>
-      <div id="qr-reader" className="aspect-square w-full overflow-hidden rounded-xl bg-muted [&_video]:!h-full [&_video]:!w-full [&_video]:object-cover" />
+      <div id="qr-reader" className={`aspect-square w-full overflow-hidden rounded-xl bg-muted [&_video]:!h-full [&_video]:!w-full [&_video]:object-cover ${ready ? "" : "[&_video]:opacity-0"}`} />
       {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
     </div>
   );
