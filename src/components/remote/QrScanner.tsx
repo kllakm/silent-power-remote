@@ -12,10 +12,16 @@ export function QrScanner({ onResult }: { onResult: (text: string) => void }) {
   useEffect(() => {
     let scanner: { stop: () => Promise<void>; isScanning: boolean } | null = null;
     let cancelled = false;
+    let observer: MutationObserver | null = null;
     (async () => {
       try {
         const { Html5Qrcode } = await import("html5-qrcode");
         if (cancelled) return;
+        // Give the video a transparent poster as soon as it's inserted so WebView never draws its "play" placeholder.
+        const host = document.getElementById("qr-reader");
+        const blank = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+        observer = new MutationObserver(() => host?.querySelectorAll("video").forEach((v) => v.setAttribute("poster", blank)));
+        if (host) observer.observe(host, { childList: true, subtree: true });
         const s = new Html5Qrcode("qr-reader");
         scanner = s;
         await s.start(
@@ -42,6 +48,7 @@ export function QrScanner({ onResult }: { onResult: (text: string) => void }) {
     })();
     return () => {
       cancelled = true;
+      observer?.disconnect();
       if (scanner?.isScanning) scanner.stop().catch(() => undefined);
     };
   }, []);
