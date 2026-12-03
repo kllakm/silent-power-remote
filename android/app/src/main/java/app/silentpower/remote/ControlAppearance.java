@@ -14,8 +14,14 @@ public final class ControlAppearance {
     public static void theme(Activity activity, boolean dialog) {
         boolean dark = true;
         try { dark = dark(activity, ControlStore.read(activity)); } catch (Exception ignored) { /* safe default while pairing storage is unavailable */ }
-        activity.setTheme(dialog ? (dark ? android.R.style.Theme_Material_Dialog_Alert : android.R.style.Theme_Material_Light_Dialog_Alert)
-            : (dark ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar));
+        // DeviceDefault picks up the phone maker's design (One UI on Samsung, Material elsewhere).
+        activity.setTheme(dialog ? R.style.SilentPowerTransparent
+            : (dark ? android.R.style.Theme_DeviceDefault_NoActionBar : android.R.style.Theme_DeviceDefault_Light_NoActionBar));
+    }
+    public static int dialogTheme(Activity activity) {
+        boolean dark = true;
+        try { dark = dark(activity, ControlStore.read(activity)); } catch (Exception ignored) { /* safe default */ }
+        return dark ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
     }
     public static int icon(String action) {
         if ("wake".equals(action)) return R.drawable.ic_action_wake;

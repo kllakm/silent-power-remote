@@ -55,7 +55,7 @@ public class ControlActionActivity extends Activity {
             if (pc == null) { Toast.makeText(this, "This shortcut isn't paired. Open SilentPower to update it.", Toast.LENGTH_LONG).show(); finish(); return; }
             String title = ControlRules.label(action) + " " + pc.optString("name");
             boolean confirm = ControlRules.needsConfirm(action, snapshot.optBoolean("confirmPower", true));
-            dialog = new AlertDialog.Builder(this).setTitle(confirm ? title + "?" : title)
+            dialog = new AlertDialog.Builder(this, ControlAppearance.dialogTheme(this)).setTitle(confirm ? title + "?" : title)
                 .setMessage(confirm ? "Unsaved work on the PC may be lost." : "Sending…")
                 .setNegativeButton("Cancel", (d, which) -> finish()).create();
             dialog.setOnCancelListener((d) -> finish());
