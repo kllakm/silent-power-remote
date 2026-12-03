@@ -1,4 +1,5 @@
 import { RELAY_URL } from "@/config/links";
+import { loadSettings } from "@/lib/settings";
 
 export interface PairedPC {
   id: string;
@@ -105,7 +106,7 @@ async function fetchWithTimeout(url: string, init: RequestInit = {}, timeoutMs =
   }
 }
 
-/** LAN first; if unreachable or blocked by mixed-content rules, ask the cloud relay. */
+/** LAN first; relay fallback is opt-in through the saved setting (on by default). */
 export async function ping(pc: PairedPC): Promise<PingResult> {
   try {
     const res = await fetchWithTimeout(`${base(pc)}/ping`);
@@ -113,11 +114,12 @@ export async function ping(pc: PairedPC): Promise<PingResult> {
   } catch {
     /* fall through to relay */
   }
+  if (!loadSettings().relayEnabled) return { online: false, mode: "offline" };
   try {
     const res = await fetchWithTimeout(`${relay()}/status?id=${encodeURIComponent(pc.id)}`, {}, 4000);
     if (res.ok) {
       const data = (await res.json()) as { online?: boolean };
-      if (data.online) return { online: true, mode: "cloud" };
+      if (data.online && loadSettings().relayEnabled) return { online: true, mode: "cloud" };
     }
   } catch {
     /* offline */
@@ -140,6 +142,9 @@ export async function sendPower(pc: PairedPC, action: PowerAction): Promise<"lan
     if (lanRes.status === 401) throw new Error("The PC rejected the pairing token. Pair it again.");
     if (!lanRes.ok) throw new Error(`The PC answered with an error (${lanRes.status}).`);
     return "lan";
+  }
+  if (!loadSettings().relayEnabled) {
+    throw new Error(`Couldn't reach ${pc.name} on your local network. Relay fallback is turned off.`);
   }
   let res: Response;
   try {

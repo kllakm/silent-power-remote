@@ -34,7 +34,7 @@ use the editor.
 - Release download URLs live only in `src/config/links.ts` so releases are updated in one place.
 - Capacitor and html5-qrcode are loaded via dynamic import inside effects/handlers — they touch browser APIs and must not run during SSR.
 - `pc-agent/` is a standalone CGO-free Go module (Windows only); the web remote URL embedded in its QR code is set at build time with `-X main.webAppURL`.
-- Remote commands try the PC on the LAN first (1.5s timeout), then fall back to the Cloudflare relay (`cloudflare-relay/`, URL in `RELAY_URL`); the Go agent keeps an outbound WebSocket to the relay so HTTPS browsers work without mixed-content issues.
+- Remote status and commands try LAN first (1.5s timeout), then use the Cloudflare relay (`RELAY_URL`) only when the device-local `relayEnabled` setting permits; native tiles/widgets mirror this setting and check it before fallback so local-only mode never sends relay requests. The Go agent's outbound WebSocket is independent of this client preference.
 - `cloudflare-relay/` is a separate Worker project (own package.json/tsconfig), excluded from the app's tsconfig and eslint.
 - `android/` is the Capacitor native shell; build its web assets with `ANDROID_BUILD=true npm run build` so `dist/client/index.html` is a static SPA shell, then run `npx cap sync android`. Normal Cloudflare builds remain SSR. The UDP plugin is vendored under `android/vendor/` because upstream's retired `jcenter()` configuration cannot build with current Gradle.
 - Reset Pairing (`--reset-pairing`) rotates both the agent ID and token — the relay room locks to the first token it sees, so a new token alone would be rejected.

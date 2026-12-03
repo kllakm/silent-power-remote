@@ -2,6 +2,14 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS, formatLastSeen, needsConfirm, parseSettings, resolveTheme } from "@/lib/settings";
 
 describe("remote settings", () => {
+  it("keeps relay fallback on for existing and malformed settings", () => {
+    expect(parseSettings(null).relayEnabled).toBe(true);
+    expect(parseSettings('{"theme":"light"}').relayEnabled).toBe(true);
+    expect(parseSettings('{"relayEnabled":"false"}').relayEnabled).toBe(true);
+  });
+  it("preserves an explicit local-network-only preference", () => {
+    expect(parseSettings('{"relayEnabled":false}').relayEnabled).toBe(false);
+  });
   it("uses dark by default, including existing settings without a theme", () => {
     expect(parseSettings(null).theme).toBe("dark");
     expect(parseSettings('{"haptics":false}').theme).toBe("dark");

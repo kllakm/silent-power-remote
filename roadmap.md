@@ -18,4 +18,5 @@
 - [x] Configurable Android Quick Settings tiles with action icons
 - [x] Single-action and all-controls Android widgets with device selection
 - [x] Validate browser/native-preview settings, compile native Android package, test safeguards and document setup
+- [x] Add optional relay fallback setting across remote status/actions and native tiles/widgets without changing release numbering
 - [ ] Phone verification of Quick Settings, widget placement and actual PC commands — needs the new release APK installed on a real Android device

@@ -32,6 +32,7 @@ public final class ControlCommand {
             check(response, false);
             return ControlRules.label(action) + " sent to " + pc.optString("name");
         }
+        ControlRules.requireRelayEnabled(snapshot.optBoolean("relayEnabled", true));
         URL relay = new URL(snapshot.optString("relayUrl").replaceAll("/+$", "") + "/power");
         if (!"https".equals(relay.getProtocol()) || relay.getUserInfo() != null) throw new IllegalArgumentException("Open SilentPower to update the relay address.");
         JSONObject body = new JSONObject().put("deviceId", pc.optString("id")).put("token", pc.optString("token")).put("action", action);

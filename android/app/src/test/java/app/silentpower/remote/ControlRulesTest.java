@@ -4,6 +4,8 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class ControlRulesTest {
+    @Test public void enabledRelayAllowsFallback() throws Exception { ControlRules.requireRelayEnabled(true); }
+    @Test(expected = java.io.IOException.class) public void disabledRelayBlocksFallback() throws Exception { ControlRules.requireRelayEnabled(false); }
     @Test public void destructiveActionsRespectConfirmationSetting() {
         assertTrue(ControlRules.needsConfirm("shutdown", true));
         assertTrue(ControlRules.needsConfirm("restart", true));

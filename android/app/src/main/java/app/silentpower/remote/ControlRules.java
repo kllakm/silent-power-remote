@@ -6,6 +6,9 @@ public final class ControlRules {
     public static final int LAN_TIMEOUT_MS = 1500;
     public static final int RELAY_TIMEOUT_MS = 6000;
     private ControlRules() {}
+    public static void requireRelayEnabled(boolean enabled) throws java.io.IOException {
+        if (!enabled) throw new java.io.IOException("Couldn't reach the PC on your local network. Relay fallback is turned off.");
+    }
     public static boolean validAction(String action) {
         for (String candidate : ACTIONS) if (candidate.equals(action)) return true;
         return false;

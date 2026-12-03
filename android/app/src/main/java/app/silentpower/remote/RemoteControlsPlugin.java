@@ -37,7 +37,7 @@ public class RemoteControlsPlugin extends Plugin {
                 if (!"https".equals(url.getProtocol()) || url.getUserInfo() != null) throw new IllegalArgumentException("Invalid relay address.");
                 String theme = call.getString("theme", "dark");
                 if (!"light".equals(theme) && !"system".equals(theme)) theme = "dark";
-                ControlStore.sync(getContext(), devices, call.getBoolean("confirmPower", true), theme, relay);
+                ControlStore.sync(getContext(), devices, call.getBoolean("confirmPower", true), theme, relay, call.getBoolean("relayEnabled", true));
                 String selectedTheme = theme;
                 getActivity().runOnUiThread(() -> {
                     boolean dark = "dark".equals(selectedTheme) || ("system".equals(selectedTheme) && appearance().optBoolean("dark"));

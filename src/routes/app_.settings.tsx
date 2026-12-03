@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight, Coffee, Download, Globe, Vibrate, ShieldCheck, Hand, Moon, Sun, Smartphone } from "lucide-react";
+import { ChevronRight, Coffee, Download, Globe, Vibrate, ShieldCheck, Hand, Moon, Sun, Smartphone, Cloud } from "lucide-react";
 import { toast } from "sonner";
 import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
 import { RadioGroup } from "@/components/ui/radio-group";
@@ -55,6 +55,20 @@ function SettingsPage() {
           <RadioGroup aria-label="Theme" value={settings.theme} onValueChange={(theme) => { if (theme === "dark" || theme === "light" || theme === "system") update({ theme }); }} className="grid grid-cols-3 gap-2 p-3">
             {([{ value: "dark", label: "Dark", icon: Moon }, { value: "light", label: "Light", icon: Sun }, { value: "system", label: "System", icon: Smartphone }] as const).map(({ value, label, icon: Icon }) => <RadioGroupPrimitive.Item key={value} value={value} asChild><Button variant={settings.theme === value ? "default" : "secondary"} className={`h-16 flex-col gap-1.5 rounded-xl text-xs ${settings.theme === value ? "" : "text-muted-foreground"}`}><Icon className="size-4" />{label}</Button></RadioGroupPrimitive.Item>)}
           </RadioGroup>
+        </Section>
+        <Section title="Connection">
+          <Toggle
+            icon={Cloud}
+            label="Relay fallback"
+            hint="Use the relay when the PC cannot be reached directly"
+            checked={settings.relayEnabled}
+            onChange={(v) => update({ relayEnabled: v })}
+          />
+          {!settings.relayEnabled && (
+            <p className="px-4 py-3 text-xs text-muted-foreground">
+              Local network only{native ? ", including tiles and widgets" : ""}. Wake still needs the local network. This setting does not disconnect the Windows service from the relay.{!native && " Some browsers block direct local connections from an HTTPS website."}
+            </p>
+          )}
         </Section>
         <Section title="Controls">
           <Toggle

@@ -14,6 +14,7 @@ export interface RemoteSettings {
   confirmPower: boolean;
   haptics: boolean;
   theme: RemoteTheme;
+  relayEnabled: boolean;
 }
 
 export const SETTINGS_KEY = "remote_settings";
@@ -26,6 +27,7 @@ export const DEFAULT_SETTINGS: RemoteSettings = {
   confirmPower: true,
   haptics: true,
   theme: "dark",
+  relayEnabled: true,
 };
 
 const QUICK: QuickAction[] = ["wake", "sleep", "shutdown", "restart", "lock", "none"];
@@ -40,6 +42,7 @@ export function parseSettings(raw: string | null): RemoteSettings {
       swipeEnabled: bool("swipeEnabled"),
       confirmPower: bool("confirmPower"),
       haptics: bool("haptics"),
+      relayEnabled: bool("relayEnabled"),
       swipeLeft: act("swipeLeft"),
       swipeRight: act("swipeRight"),
       theme: o["theme"] === "light" || o["theme"] === "system" ? o["theme"] : "dark",

@@ -23,10 +23,15 @@ describe("Android control snapshot", () => {
     localStorage.setItem("paired_pcs", JSON.stringify([pc]));
     localStorage.setItem("remote_settings", JSON.stringify({ ...DEFAULT_SETTINGS, theme: "system", confirmPower: true }));
     await syncAndroidControls();
-    expect(mock.sync).toHaveBeenCalledWith({ pcs: [pc], confirmPower: true, theme: "system", relayUrl: RELAY_URL });
+    expect(mock.sync).toHaveBeenCalledWith({ pcs: [pc], confirmPower: true, theme: "system", relayUrl: RELAY_URL, relayEnabled: true });
   });
   it("syncs removal as an empty snapshot so shortcuts cannot keep controlling deleted PCs", async () => {
     await syncAndroidControls();
-    expect(mock.sync).toHaveBeenCalledWith({ pcs: [], confirmPower: true, theme: "dark", relayUrl: RELAY_URL });
+    expect(mock.sync).toHaveBeenCalledWith({ pcs: [], confirmPower: true, theme: "dark", relayUrl: RELAY_URL, relayEnabled: true });
+  });
+  it("syncs relay opt-out so tiles and widgets stay local-network-only", async () => {
+    localStorage.setItem("remote_settings", JSON.stringify({ ...DEFAULT_SETTINGS, relayEnabled: false }));
+    await syncAndroidControls();
+    expect(mock.sync).toHaveBeenCalledWith(expect.objectContaining({ relayEnabled: false }));
   });
 });

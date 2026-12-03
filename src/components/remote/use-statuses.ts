@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ping, type PairedPC, type PingResult } from "@/lib/pcs";
-import { loadLastSeen, markSeen } from "@/lib/settings";
+import { loadLastSeen, markSeen, SETTINGS_EVENT } from "@/lib/settings";
 
 /** Polls every PC every 3 seconds and remembers when each was last online. */
 export function useStatuses(pcs: PairedPC[]) {
@@ -23,10 +23,12 @@ export function useStatuses(pcs: PairedPC[]) {
         }),
       );
     check();
+    window.addEventListener(SETTINGS_EVENT, check);
     const t = setInterval(check, 3000);
     return () => {
       alive = false;
       clearInterval(t);
+      window.removeEventListener(SETTINGS_EVENT, check);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);

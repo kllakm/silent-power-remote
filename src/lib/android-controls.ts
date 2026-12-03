@@ -7,7 +7,7 @@ export interface TileAssignment { slot: number; deviceId: string; action: Exclud
 interface NativeControls {
   getAppearance(): Promise<{ dark: boolean; reducedMotion: boolean }>;
   addListener(event: "appearanceChanged", callback: (appearance: { dark: boolean; reducedMotion: boolean }) => void): Promise<{ remove: () => Promise<void> }>;
-  sync(options: { pcs: ReturnType<typeof loadPCs>; confirmPower: boolean; theme: string; relayUrl: string }): Promise<void>;
+  sync(options: { pcs: ReturnType<typeof loadPCs>; confirmPower: boolean; theme: string; relayUrl: string; relayEnabled: boolean }): Promise<void>;
   getTiles(): Promise<{ tiles: TileAssignment[] }>;
   setTile(options: TileAssignment): Promise<void>;
   clearTile(options: { slot: number }): Promise<void>;
@@ -41,5 +41,5 @@ export async function syncAndroidControls(): Promise<void> {
   const plugin = await androidControls();
   if (!plugin) return;
   const settings = loadSettings();
-  await plugin.sync({ pcs: loadPCs(), confirmPower: settings.confirmPower, theme: settings.theme, relayUrl: RELAY_URL });
+  await plugin.sync({ pcs: loadPCs(), confirmPower: settings.confirmPower, theme: settings.theme, relayUrl: RELAY_URL, relayEnabled: settings.relayEnabled });
 }

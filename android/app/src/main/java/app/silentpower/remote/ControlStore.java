@@ -62,7 +62,7 @@ public final class ControlStore {
         JSONObject group = snapshot.optJSONObject(name);
         return group == null ? new JSONObject() : group;
     }
-    public static synchronized void sync(Context context, JSONArray devices, boolean confirm, String theme, String relay) throws Exception {
+    public static synchronized void sync(Context context, JSONArray devices, boolean confirm, String theme, String relay, boolean relayEnabled) throws Exception {
         JSONObject snapshot = read(context);
         JSONArray validated = new JSONArray();
         for (int i = 0; i < devices.length(); i++) {
@@ -71,7 +71,7 @@ public final class ControlStore {
             if (!ControlRules.validIp(pc.optString("ip")) || pc.optInt("port") < 1 || pc.optInt("port") > 65535) continue;
             validated.put(pc);
         }
-        snapshot.put("pcs", validated).put("confirmPower", confirm).put("theme", theme).put("relayUrl", relay);
+        snapshot.put("pcs", validated).put("confirmPower", confirm).put("theme", theme).put("relayUrl", relay).put("relayEnabled", relayEnabled);
         JSONObject tiles = group(snapshot, "tiles");
         for (int slot = 0; slot < 4; slot++) {
             JSONObject tile = tiles.optJSONObject(String.valueOf(slot));
