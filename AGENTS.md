@@ -48,3 +48,4 @@ use the editor.
 - Wake-on-LAN sends to 255.255.255.255 and the PC's /24 subnet broadcast, succeeding if any send works — global broadcast alone is unreliable on some Android networks.
 
 - Scope remote touch sizing to `.remote-app`, with `.remote-menu` / `.remote-dialog` on Radix portals, so Android and web share accessible controls without changing the landing page.
+- Every remote AppBar registers native Back: secondary screens return to the PC list, and the list calls Capacitor App.exitApp, because the default WebView Back handler does not finish the activity at its root; browser navigation remains unchanged.

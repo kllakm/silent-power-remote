@@ -13,3 +13,4 @@
 
 - [x] Mobile accessibility: spacious PC menus, larger tap targets, accessible swipe selectors and scrollable dialogs
 - [x] Android header power icon and system Back navigation to the PC list
+- [x] Android Back gesture exits from the main PC list, including after returning from Settings or PC controls

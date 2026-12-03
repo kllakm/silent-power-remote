@@ -28,6 +28,7 @@ vi.mock("@capacitor/app", () => ({
       mocks.backListener = listener;
       return { remove: mocks.remove };
     }),
+    exitApp: vi.fn(async () => undefined),
   },
 }));
 
@@ -37,6 +38,7 @@ describe("Android Back navigation", () => {
     mocks.backListener = null;
     mocks.remove.mockReset();
     vi.mocked(App.addListener).mockClear();
+    vi.mocked(App.exitApp).mockClear();
   });
 
   it("runs the page's Back action and removes the listener on cleanup", async () => {
@@ -45,6 +47,7 @@ describe("Android Back navigation", () => {
 
     mocks.backListener?.();
     expect(onBack).toHaveBeenCalledOnce();
+    expect(App.exitApp).not.toHaveBeenCalled();
 
     cleanup();
     expect(mocks.remove).toHaveBeenCalledOnce();
@@ -53,34 +56,62 @@ describe("Android Back navigation", () => {
   it("does not intercept Back in a web browser", async () => {
     mocks.native = false;
 
-    await registerAndroidBack(vi.fn());
+    await registerAndroidBack();
 
     expect(App.addListener).not.toHaveBeenCalled();
+    expect(App.exitApp).not.toHaveBeenCalled();
   });
 
-  it("returns from Settings to the PC list when Android Back is pressed", async () => {
+  it.each([
+    { path: "/app/settings", title: "Settings" },
+    { path: "/app/pc/test-pc", title: "Studio PC" },
+  ])("returns from $title to the PC list, then exits on the next Back gesture", async ({ path, title }) => {
     const rootRoute = createRootRoute({ component: () => <Outlet /> });
     const listRoute = createRoute({
       getParentRoute: () => rootRoute,
       path: "/app",
-      component: () => <div>PC list</div>,
+      component: () => <><AppBar title="SilentPower" /><div>PC list</div></>,
     });
     const settingsRoute = createRoute({
       getParentRoute: () => rootRoute,
-      path: "/app/settings",
-      component: () => <AppBar title="Settings" back />,
+      path,
+      component: () => <AppBar title={title} back />,
     });
     const router = createRouter({
       routeTree: rootRoute.addChildren([listRoute, settingsRoute]),
-      history: createMemoryHistory({ initialEntries: ["/app/settings"] }),
+      history: createMemoryHistory({ initialEntries: [path] }),
     });
     render(<RouterProvider router={router} />);
 
-    await screen.findByRole("heading", { name: "Settings" });
+    await screen.findByRole("heading", { name: title });
     await waitFor(() => expect(mocks.backListener).not.toBeNull());
     await act(async () => mocks.backListener?.());
 
     await screen.findByText("PC list");
     expect(router.state.location.pathname).toBe("/app");
+    expect(App.exitApp).not.toHaveBeenCalled();
+    await waitFor(() => expect(App.addListener).toHaveBeenCalledTimes(2));
+    await act(async () => mocks.backListener?.());
+    expect(App.exitApp).toHaveBeenCalledOnce();
+  });
+
+  it("exits when Back is pressed after launching directly on the PC list", async () => {
+    const rootRoute = createRootRoute({ component: () => <Outlet /> });
+    const listRoute = createRoute({
+      getParentRoute: () => rootRoute,
+      path: "/app",
+      component: () => <AppBar title="SilentPower" />,
+    });
+    const router = createRouter({
+      routeTree: rootRoute.addChildren([listRoute]),
+      history: createMemoryHistory({ initialEntries: ["/app"] }),
+    });
+    render(<RouterProvider router={router} />);
+
+    await screen.findByRole("heading", { name: "SilentPower" });
+    await waitFor(() => expect(mocks.backListener).not.toBeNull());
+    await act(async () => mocks.backListener?.());
+
+    expect(App.exitApp).toHaveBeenCalledOnce();
   });
 });

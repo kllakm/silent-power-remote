@@ -16,10 +16,9 @@ export function AppBar({
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!back) return;
     let active = true;
     let cleanup: (() => void) | undefined;
-    void registerAndroidBack(() => navigate({ to: "/app", replace: true }))
+    void registerAndroidBack(back ? () => navigate({ to: "/app", replace: true }) : undefined)
       .then((dispose) => {
         if (active) cleanup = dispose;
         else dispose();
