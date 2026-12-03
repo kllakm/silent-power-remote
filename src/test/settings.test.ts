@@ -1,7 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS, formatLastSeen, needsConfirm, parseSettings } from "@/lib/settings";
+import { DEFAULT_SETTINGS, formatLastSeen, needsConfirm, parseSettings, resolveTheme } from "@/lib/settings";
 
 describe("remote settings", () => {
+  it("uses dark by default, including existing settings without a theme", () => {
+    expect(parseSettings(null).theme).toBe("dark");
+    expect(parseSettings('{"haptics":false}').theme).toBe("dark");
+    expect(resolveTheme("dark", false)).toBe("dark");
+  });
+  it("keeps light selected regardless of the system theme", () => {
+    expect(parseSettings('{"theme":"light"}').theme).toBe("light");
+    expect(resolveTheme("light", true)).toBe("light");
+  });
+  it("follows both light and dark system themes only in system mode", () => {
+    expect(parseSettings('{"theme":"system"}').theme).toBe("system");
+    expect(resolveTheme("system", true)).toBe("dark");
+    expect(resolveTheme("system", false)).toBe("light");
+  });
   it("defaults to swipe right = wake, swipe left = shut down", () => {
     expect(parseSettings(null)).toMatchObject({ swipeEnabled: true, swipeRight: "wake", swipeLeft: "shutdown" });
   });

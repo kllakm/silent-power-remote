@@ -30,7 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- Paired PCs live only in browser localStorage (`paired_pcs`); no backend database — the product is local-first with zero accounts.
+- Browser localStorage (`paired_pcs`) is the pairing source of truth; Android mirrors a validated snapshot in Keystore-encrypted, backup-disabled app-private storage solely for native tiles/widgets, so commands work without a WebView and no accounts or backend database are introduced.
 - Release download URLs live only in `src/config/links.ts` so releases are updated in one place.
 - Capacitor and html5-qrcode are loaded via dynamic import inside effects/handlers — they touch browser APIs and must not run during SSR.
 - `pc-agent/` is a standalone CGO-free Go module (Windows only); the web remote URL embedded in its QR code is set at build time with `-X main.webAppURL`.
@@ -49,3 +49,7 @@ use the editor.
 
 - Scope remote touch sizing to `.remote-app`, with `.remote-menu` / `.remote-dialog` on Radix portals, so Android and web share accessible controls without changing the landing page.
 - Every remote AppBar registers native Back: secondary screens return to the PC list, and the list calls Capacitor App.exitApp, because the default WebView Back handler does not finish the activity at its root; browser navigation remains unchanged.
+- Apply remote Dark/Light/System tokens after hydration at the document root for portals; reset to dark on marketing pages so appearance preferences never restyle the landing page.
+- Android-only route transitions use TanStack view transitions with a reduced-motion-aware fallback; browser navigation stays unanimated.
+- Native controls share four TileService slots and two RemoteViews widget providers; pass only assignment references in intents, re-read pairing/settings before commands, and use a non-exported native activity for confirmation/status rather than background activity trampolines.
+- Widget pinning configures a saved, expiring draft before the system prompt and finalizes it through an explicit nonce-bound callback; launchers do not automatically run configuration for requestPinAppWidget.

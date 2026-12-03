@@ -27,6 +27,7 @@ export function loadPCs(): PairedPC[] {
 
 export function savePCs(pcs: PairedPC[]): void {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(pcs));
+  window.dispatchEvent(new Event("paired-pcs-changed"));
 }
 
 /** Insert or replace a PC by id. */

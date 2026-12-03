@@ -14,3 +14,8 @@
 - [x] Mobile accessibility: spacious PC menus, larger tap targets, accessible swipe selectors and scrollable dialogs
 - [x] Android header power icon and system Back navigation to the PC list
 - [x] Android Back gesture exits from the main PC list, including after returning from Settings or PC controls
+- [x] Android page transitions and Dark / Light / System themes
+- [x] Configurable Android Quick Settings tiles with action icons
+- [x] Single-action and all-controls Android widgets with device selection
+- [x] Validate browser/native-preview settings, compile native Android package, test safeguards and document setup
+- [ ] Phone verification of Quick Settings, widget placement and actual PC commands — needs the new release APK installed on a real Android device

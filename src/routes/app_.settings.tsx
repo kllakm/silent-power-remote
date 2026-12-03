@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight, Coffee, Download, Globe, Vibrate, ShieldCheck, Hand } from "lucide-react";
+import { ChevronRight, Coffee, Download, Globe, Vibrate, ShieldCheck, Hand, Moon, Sun, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
 import { RadioGroup } from "@/components/ui/radio-group";
@@ -10,6 +10,7 @@ import { ACTION_META } from "@/components/remote/actions";
 import { useRemoteSettings } from "@/components/remote/use-settings";
 import { DONATE_URL } from "@/config/links";
 import type { QuickAction } from "@/lib/settings";
+import { AndroidShortcuts } from "@/components/remote/AndroidShortcuts";
 
 export const Route = createFileRoute("/app_/settings")({
   head: () => ({
@@ -50,6 +51,11 @@ function SettingsPage() {
     <div className="remote-app min-h-dvh pb-[env(safe-area-inset-bottom)]">
       <AppBar title="Settings" back />
       <main className="mx-auto max-w-xl px-4 pb-12">
+        <Section title="Appearance">
+          <RadioGroup aria-label="Theme" value={settings.theme} onValueChange={(theme) => { if (theme === "dark" || theme === "light" || theme === "system") update({ theme }); }} className="grid grid-cols-3 gap-2 p-3">
+            {([{ value: "dark", label: "Dark", icon: Moon }, { value: "light", label: "Light", icon: Sun }, { value: "system", label: "System", icon: Smartphone }] as const).map(({ value, label, icon: Icon }) => <RadioGroupPrimitive.Item key={value} value={value} asChild><Button variant={settings.theme === value ? "default" : "secondary"} className={`h-16 flex-col gap-1.5 rounded-xl text-xs ${settings.theme === value ? "" : "text-muted-foreground"}`}><Icon className="size-4" />{label}</Button></RadioGroupPrimitive.Item>)}
+          </RadioGroup>
+        </Section>
         <Section title="Controls">
           <Toggle
             icon={ShieldCheck}
@@ -99,6 +105,8 @@ function SettingsPage() {
             </>
           )}
         </Section>
+
+        {native && <AndroidShortcuts />}
 
         <Section title="Support">
           <LinkRow icon={Coffee} label="Buy me a coffee" onClick={donate} />
@@ -187,7 +195,7 @@ function Picker({
           return (
             <RadioGroupPrimitive.Item key={a} value={a} asChild>
               <Button
-                variant="secondary"
+                variant={on ? "default" : "secondary"}
                 aria-label={m?.label ?? "No action"}
                 className={`h-16 flex-col gap-1.5 rounded-xl text-xs font-medium ${
                   on

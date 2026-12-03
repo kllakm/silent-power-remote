@@ -1,6 +1,11 @@
 import type { PowerAction } from "@/lib/pcs";
 
 export type QuickAction = PowerAction | "wake" | "none";
+export type RemoteTheme = "dark" | "light" | "system";
+export const SETTINGS_EVENT = "remote-settings-changed";
+export function resolveTheme(theme: RemoteTheme, systemDark: boolean): "dark" | "light" {
+  return theme === "system" ? (systemDark ? "dark" : "light") : theme;
+}
 
 export interface RemoteSettings {
   swipeEnabled: boolean;
@@ -8,6 +13,7 @@ export interface RemoteSettings {
   swipeLeft: QuickAction;
   confirmPower: boolean;
   haptics: boolean;
+  theme: RemoteTheme;
 }
 
 export const SETTINGS_KEY = "remote_settings";
@@ -19,6 +25,7 @@ export const DEFAULT_SETTINGS: RemoteSettings = {
   swipeLeft: "shutdown",
   confirmPower: true,
   haptics: true,
+  theme: "dark",
 };
 
 const QUICK: QuickAction[] = ["wake", "sleep", "shutdown", "restart", "lock", "none"];
@@ -35,6 +42,7 @@ export function parseSettings(raw: string | null): RemoteSettings {
       haptics: bool("haptics"),
       swipeLeft: act("swipeLeft"),
       swipeRight: act("swipeRight"),
+      theme: o["theme"] === "light" || o["theme"] === "system" ? o["theme"] : "dark",
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
@@ -48,6 +56,7 @@ export function loadSettings(): RemoteSettings {
 
 export function saveSettings(s: RemoteSettings): void {
   window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+  window.dispatchEvent(new Event(SETTINGS_EVENT));
 }
 
 /** Shut down and restart lose work, so they ask first when confirmations are on. */

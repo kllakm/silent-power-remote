@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
+import { RemoteRuntime } from "@/components/remote/RemoteRuntime";
 
 function NotFoundComponent() {
   return (
@@ -128,9 +129,10 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <RemoteRuntime />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
-      <Toaster theme="dark" position="bottom-center" offset="calc(env(safe-area-inset-bottom) + 24px)" mobileOffset="calc(env(safe-area-inset-bottom) + 16px)" />
+      <Toaster theme="system" position="bottom-center" offset="calc(env(safe-area-inset-bottom) + 24px)" mobileOffset="calc(env(safe-area-inset-bottom) + 16px)" />
     </QueryClientProvider>
   );
 }

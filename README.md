@@ -14,6 +14,10 @@ SilentPower is a tiny Windows service plus a mobile-friendly web remote. Install
 - **Works away from home** — falls back to a lightweight Cloudflare relay when your phone isn't on the same network.
 - **No accounts** — paired PCs are stored only on your phone.
 - **Wake-on-LAN** — power your PC on from the Android app.
+- **Dark, Light or System appearance** — Dark by default; System follows your phone or browser's theme.
+- **Android Quick Settings** — four independently configurable PC/action tiles with matching icons.
+- **Android home-screen widgets** — single-action widgets or a wider widget with Wake, Sleep, Shut Down, Restart and Lock.
+- **Android page transitions** — subtle forward/back movement, respecting reduced-motion settings.
 
 ## Download
 
@@ -35,6 +39,20 @@ Need to pair another phone? Open **SilentPower - Pair a Phone** from the Start m
 Lost a phone or want to start fresh? Open **SilentPower - Reset Pairing**. It unpairs every phone and browser at once and shows a new QR code to scan.
 
 ## How it works
+
+### Android tiles and widgets
+
+Open **Settings → Quick Settings**, choose one of the four slots, select a paired PC and an action, then **Save & add tile**. Android 13+ shows its standard add-tile prompt; on older Android versions, add the configured SilentPower tile from the panel's **Edit** screen. You can change or clear assignments later; Android controls tile placement and removal.
+
+For widgets, choose **Settings → Home-screen widgets → Single action / All controls**, select the PC (and action for a single widget), then approve Android's placement prompt. You can also add them through your launcher's **Widgets → SilentPower** menu. Tap the PC name on a widget to change its assignment. The wider widget needs enough horizontal space for all five controls.
+
+Shortcuts use a small native confirmation/status window rather than loading the full remote. Shut Down and Restart follow **Confirm shut down & restart** in Settings; cancelling sends nothing. Wake still requires the PC's local network and PC-side Wake-on-LAN support. A sent wake signal is not confirmation that the PC woke.
+
+Pairings remain on your device. The Android app keeps an AES-GCM, Android Keystore-encrypted private snapshot for shortcuts, with backup disabled; no tokens appear in tile/widget labels or intents. Open the updated APK once to sync existing pairings. Removing a PC in the app invalidates its shortcuts.
+
+Android native controls need a real-device check after installing a new APK, particularly launcher widget placement and manufacturer-specific Quick Settings behaviour.
+
+### Connection path
 
 ```text
  Phone (web remote / Android app)

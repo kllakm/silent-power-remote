@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { DEFAULT_SETTINGS, loadSettings, saveSettings, type RemoteSettings } from "@/lib/settings";
+import { DEFAULT_SETTINGS, loadSettings, saveSettings, SETTINGS_EVENT, type RemoteSettings } from "@/lib/settings";
 import { isNative } from "@/lib/wol";
 
 export function useRemoteSettings() {
@@ -8,13 +8,14 @@ export function useRemoteSettings() {
   useEffect(() => {
     setSettings(loadSettings());
     isNative().then(setNative);
+    const reload = () => setSettings(loadSettings());
+    window.addEventListener(SETTINGS_EVENT, reload);
+    return () => window.removeEventListener(SETTINGS_EVENT, reload);
   }, []);
   const update = useCallback((patch: Partial<RemoteSettings>) => {
-    setSettings((s) => {
-      const next = { ...s, ...patch };
-      saveSettings(next);
-      return next;
-    });
+    const next = { ...loadSettings(), ...patch };
+    saveSettings(next);
+    setSettings(next);
   }, []);
   return { settings, update, native };
 }

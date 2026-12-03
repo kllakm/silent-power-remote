@@ -67,7 +67,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew testDebugUnitTest assembleDebug --max-workers=2
           cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/SilentPowerRemote.apk
 
       - uses: actions/upload-artifact@v4

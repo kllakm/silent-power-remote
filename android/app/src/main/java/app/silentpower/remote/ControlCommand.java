@@ -1,0 +1,84 @@
+package app.silentpower.remote;
+
+import org.json.JSONObject;
+import java.io.IOException;
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
+import java.net.HttpURLConnection;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.URL;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+
+public final class ControlCommand {
+    private static final ScheduledExecutorService TIMEOUTS = Executors.newSingleThreadScheduledExecutor();
+    private ControlCommand() {}
+    public static String run(JSONObject snapshot, JSONObject pc, String action) throws Exception {
+        if (!ControlRules.validAction(action)) throw new IllegalArgumentException("Unknown action.");
+        if ("wake".equals(action)) {
+            wake(pc);
+            return "Wake signal sent to " + pc.optString("name");
+        }
+        String ip = pc.optString("ip");
+        int port = pc.optInt("port");
+        if (!ControlRules.validIp(ip) || port < 1 || port > 65535) throw new IllegalArgumentException("Pair this PC again to update its address.");
+        Integer response = null;
+        try { response = post(new URL("http://" + ip + ":" + port + "/power?action=" + action), pc.optString("token"), null, ControlRules.LAN_TIMEOUT_MS); }
+        catch (IOException ignored) { /* transport failure only: fall back */ }
+        if (response != null) {
+            check(response, false);
+            return ControlRules.label(action) + " sent to " + pc.optString("name");
+        }
+        URL relay = new URL(snapshot.optString("relayUrl").replaceAll("/+$", "") + "/power");
+        if (!"https".equals(relay.getProtocol()) || relay.getUserInfo() != null) throw new IllegalArgumentException("Open SilentPower to update the relay address.");
+        JSONObject body = new JSONObject().put("deviceId", pc.optString("id")).put("token", pc.optString("token")).put("action", action);
+        try { check(post(relay, null, body.toString(), ControlRules.RELAY_TIMEOUT_MS), true); }
+        catch (IOException error) { throw new IOException("Couldn't reach " + pc.optString("name") + ".", error); }
+        return ControlRules.label(action) + " sent to " + pc.optString("name") + " via Cloud";
+    }
+    private static int post(URL url, String token, String body, int timeout) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+        connection.setInstanceFollowRedirects(false);
+        connection.setConnectTimeout(timeout);
+        connection.setReadTimeout(timeout);
+        connection.setRequestMethod("POST");
+        connection.setUseCaches(false);
+        if (token != null) connection.setRequestProperty("Authorization", "Bearer " + token);
+        ScheduledFuture<?> deadline = TIMEOUTS.schedule(connection::disconnect, timeout, TimeUnit.MILLISECONDS);
+        try {
+            if (body != null) {
+                byte[] bytes = body.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                connection.setRequestProperty("Content-Type", "application/json");
+                connection.setDoOutput(true);
+                connection.setFixedLengthStreamingMode(bytes.length);
+                try (java.io.OutputStream output = connection.getOutputStream()) { output.write(bytes); }
+            }
+            return connection.getResponseCode();
+        } finally { deadline.cancel(false); connection.disconnect(); }
+    }
+    private static void check(int status, boolean cloud) throws IOException {
+        if (status == 401) throw new IOException("Pairing was rejected. Pair the PC again.");
+        if (status == 404 && cloud) throw new IOException("The PC is offline.");
+        if (status < 200 || status >= 300) throw new IOException("The " + (cloud ? "relay" : "PC") + " returned an error (" + status + ").");
+    }
+    private static void wake(JSONObject pc) throws Exception {
+        byte[] packet = ControlRules.magicPacket(pc.optString("mac"));
+        String ip = pc.optString("ip");
+        String subnet = ControlRules.validIp(ip) ? ip.substring(0, ip.lastIndexOf('.') + 1) + "255" : "255.255.255.255";
+        int sent = 0;
+        try (DatagramSocket socket = new DatagramSocket(null)) {
+            socket.bind(new InetSocketAddress("0.0.0.0", 0));
+            socket.setBroadcast(true);
+            for (String address : new String[] {"255.255.255.255", subnet}) {
+                for (int port : new int[] {9, 7}) {
+                    try { socket.send(new DatagramPacket(packet, packet.length, InetAddress.getByName(address), port)); sent++; }
+                    catch (IOException ignored) { /* any successful send is enough */ }
+                }
+            }
+        }
+        if (sent == 0) throw new IOException("Couldn't send the wake signal. Connect to the PC's local network.");
+    }
+}

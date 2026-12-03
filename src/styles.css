@@ -249,6 +249,70 @@
   background-color: var(--background);
 }
 
+/* Light palette applies to remote screens and their portals, never the landing page. */
+:root[data-remote-theme="light"] {
+  color-scheme: light;
+  --background: oklch(0.965 0 0);
+  --foreground: oklch(0.2 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.2 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.2 0 0);
+  --primary: oklch(0.2 0 0);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.93 0 0);
+  --secondary-foreground: oklch(0.24 0 0);
+  --muted: oklch(0.93 0 0);
+  --muted-foreground: oklch(0.47 0 0);
+  --accent: oklch(0.9 0 0);
+  --accent-foreground: oklch(0.2 0 0);
+  --border: oklch(0.2 0 0 / 13%);
+  --input: oklch(0.2 0 0 / 18%);
+  --ring: oklch(0.52 0.17 250);
+  --link: oklch(0.48 0.17 250);
+  --success: oklch(0.48 0.14 150);
+  --destructive: oklch(0.52 0.2 25);
+}
+:root[data-remote-theme="light"] .remote-app {
+  --background: oklch(0.965 0 0);
+  --card: oklch(1 0 0);
+  --popover: oklch(1 0 0);
+  --secondary: oklch(0.93 0 0);
+  --muted: oklch(0.93 0 0);
+  --accent: oklch(0.9 0 0);
+}
+:root { --snackbar: oklch(0.31 0 0); --snackbar-foreground: oklch(0.96 0 0); --snackbar-shadow: 0 3px 12px oklch(0 0 0 / 35%); }
+:root[data-remote-theme="light"] { --snackbar: oklch(0.25 0 0); --snackbar-foreground: oklch(0.98 0 0); }
+.toaster [data-sonner-toast] {
+  background: var(--snackbar) !important;
+  color: var(--snackbar-foreground) !important;
+  border: 0 !important;
+  box-shadow: var(--snackbar-shadow) !important;
+}
+.toaster [data-description] { color: inherit !important; opacity: 0.8; }
+
+/* Android view transitions: forward into details, reverse back to the PC list. */
+:root[data-native-remote="true"]::view-transition-old(root) { animation: remote-out 180ms ease both; }
+:root[data-native-remote="true"]::view-transition-new(root) { animation: remote-in 220ms ease both; }
+:root[data-native-remote="true"][data-remote-direction="back"]::view-transition-old(root) { animation-name: remote-back-out; }
+:root[data-native-remote="true"][data-remote-direction="back"]::view-transition-new(root) { animation-name: remote-back-in; }
+@keyframes remote-out { to { opacity: 0; transform: translateX(-16px); } }
+@keyframes remote-in { from { opacity: 0; transform: translateX(24px); } }
+@keyframes remote-back-out { to { opacity: 0; transform: translateX(24px); } }
+@keyframes remote-back-in { from { opacity: 0; transform: translateX(-16px); } }
+:root[data-native-reduced-motion="true"]::view-transition-old(root),
+:root[data-native-reduced-motion="true"]::view-transition-new(root),
+:root[data-native-reduced-motion="true"] .remote-app main { animation: none !important; }
+@supports not (view-transition-name: root) {
+  :root[data-native-remote="true"] .remote-app main { animation: remote-in 220ms ease both; }
+  :root[data-native-remote="true"][data-remote-direction="back"] .remote-app main { animation-name: remote-back-in; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-native-remote="true"]::view-transition-old(root),
+  :root[data-native-remote="true"]::view-transition-new(root),
+  :root[data-native-remote="true"] .remote-app main { animation: none; }
+}
+
 /* Shared mobile ergonomics for the web remote and bundled Android UI.
    Portals opt in explicitly because they render outside .remote-app. */
 .remote-app button:not([role="switch"]),

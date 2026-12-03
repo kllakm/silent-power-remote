@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="12dp" android:background="@color/remote_dark_surface">
+ <TextView android:id="@+id/widget_title" android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical" android:text="SilentPower" android:textColor="@color/remote_dark_foreground" android:textSize="16sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
+ <LinearLayout android:id="@+id/widget_action" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:minHeight="56dp" android:gravity="center" android:orientation="vertical" android:background="?android:attr/selectableItemBackground" >
+  <ImageView android:id="@+id/widget_action_icon" android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/ic_action_wake" android:importantForAccessibility="no" />
+  <TextView android:id="@+id/widget_action_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="Wake" android:textColor="@color/remote_dark_foreground" android:textSize="13sp" android:paddingTop="4dp" />
+ </LinearLayout>
+ <TextView android:id="@+id/widget_brand" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="SilentPower" android:textColor="@color/remote_dark_muted" android:textSize="10sp" android:gravity="end" />
+</LinearLayout>
