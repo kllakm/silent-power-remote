@@ -14,5 +14,6 @@ SilentPower runtime fixes:
 - Accept missing socket properties instead of failing with `create error`.
 - Detect active IPv4-only interfaces, and do not require a multicast interface to create a broadcast socket.
 - Open an IPv4 datagram channel for IPv4 Wake-on-LAN broadcasts.
+- Honour the requested bind address so `0.0.0.0` explicitly binds an IPv4 socket instead of a wildcard IPv6 address.
 
 The JavaScript API remains compatible with upstream: https://github.com/brugsel/capacitor-udp

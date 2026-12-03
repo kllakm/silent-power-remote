@@ -115,6 +115,11 @@ public class UDPPlugin extends Plugin {
         return socket;
     }
 
+    static void bindSocket(DatagramChannel channel, String address, int port) throws SocketException {
+        channel.socket().setReuseAddress(true);
+        channel.socket().bind(new InetSocketAddress(address, port));
+    }
+
     @PluginMethod
     public void update(PluginCall call) {
         try {
@@ -668,8 +673,7 @@ public class UDPPlugin extends Plugin {
         }
 
         void bind(String address, int port) throws SocketException {
-            channel.socket().setReuseAddress(true);
-            channel.socket().bind(new InetSocketAddress(port));
+            bindSocket(channel, address, port);
 
             if (multicastSocket != null) {
                 bindMulticastSocket();
