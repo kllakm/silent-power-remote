@@ -56,3 +56,4 @@ use the editor.
 - Widget pinning configures a saved, expiring draft before the system prompt and finalizes it through an explicit nonce-bound callback; launchers do not automatically run configuration for requestPinAppWidget.
 - Native tile/widget dialogs follow the phone's system light/dark mode (they appear outside the app); widget setup instead mirrors the in-app dialog styling and theme so its pickers stay legible.
 - Remote screens scale rem to 17px via `html:has(.remote-app)` for readability on dense phones; the landing page keeps 16px.
+- Android startup draws a native in-app splash overlay matching the system splash layout (power mark on a 160dp tile) until the WebView loads, because some OEM skins show only the splash background colour.
