@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { ArrowDown, BatteryFull, Bluetooth, ChevronRight, Lock, Moon, Power, RotateCcw, Settings, Signal, Sun, Wifi, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ANDROID_APK_URL } from "@/config/links";
 
 const actions = [
   { label: "Wake", icon: Zap },
@@ -98,7 +97,7 @@ export function AndroidShowcase() {
             <h2 className="mt-4 text-4xl font-semibold leading-tight sm:text-6xl">Your PC. <span className="text-muted-foreground">Closer than ever.</span></h2>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">On your home screen. In Quick Settings. Wherever a quick tap feels right.</p>
           </div>
-          <Button asChild variant="outline" className="h-11 self-start rounded-full px-5 md:self-auto"><a href={ANDROID_APK_URL}><ArrowDown className="size-4" />Get the Android app</a></Button>
+          <Button asChild variant="outline" className="h-11 self-start rounded-full px-5 md:self-auto"><a href="#download"><ArrowDown className="size-4" />Get the Android app</a></Button>
         </div>
 
         <div className="mt-12 flex items-center justify-center gap-3">
