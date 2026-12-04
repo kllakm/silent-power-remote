@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -60,7 +61,7 @@ export const Route = createFileRoute("/app")({
       { title: "Remote — SilentPower" },
       {
         name: "description",
-        content: "Control your paired Windows PCs: shut down, restart, sleep, lock and wake.",
+        content: "Control your paired Windows and Linux PCs: shut down, restart, sleep, lock and wake.",
       },
       { property: "og:title", content: "SilentPower Remote" },
       { property: "og:description", content: "Your PC power controls, on your phone." },
@@ -189,7 +190,7 @@ function Dashboard() {
             <QrCode className="mx-auto size-10 text-muted-foreground" />
             <h2 className="mt-4 font-semibold">No PCs paired yet</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Install the Windows service, then scan the QR code it shows.
+              Install the Windows or Linux service, then scan its QR code.
             </p>
             <Button className="mt-6 rounded-full" onClick={() => setScanOpen(true)}>
               <QrCode /> Scan QR code
@@ -336,6 +337,7 @@ function ManualPairDialog({
       port,
       token,
       mac: normalizeMac(get("mac")),
+      os: get("os") === "linux" ? "linux" : "windows",
     });
   };
   return (
@@ -344,10 +346,20 @@ function ManualPairDialog({
         <DialogHeader>
           <DialogTitle>Pair manually</DialogTitle>
           <DialogDescription>
-            Find these details in C:\ProgramData\SilentPowerAgent\config.json on your PC.
+            Find these details in the PC service config: Windows uses C:\ProgramData\SilentPowerAgent\config.json; Linux uses /var/lib/silentpower/config.json.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="grid gap-3">
+          <div className="grid gap-1.5">
+            <Label htmlFor="m-os">Operating system</Label>
+            <Select name="os" defaultValue="windows">
+              <SelectTrigger id="m-os" className="h-12"><SelectValue /></SelectTrigger>
+              <SelectContent className="remote-menu">
+                <SelectItem value="windows">Windows</SelectItem>
+                <SelectItem value="linux">Linux</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
           {[
             { n: "name", l: "PC name", p: "Living room PC" },
             { n: "ip", l: "IP address", p: "192.168.1.20" },

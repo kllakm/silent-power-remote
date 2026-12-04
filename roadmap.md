@@ -22,3 +22,10 @@
 - [x] Add optional relay fallback setting across remote status/actions and native tiles/widgets without changing release numbering
 - [x] Showcase Android widgets, Quick Settings tiles and appearance options on the landing page with theme-switchable phone mock-ups
 - [ ] Phone verification of Quick Settings, widget placement and actual PC commands — needs the new release APK installed on a real Android device
+
+- [x] Shared Go agent and Linux x86-64 systemd service, installer and pairing
+- [x] Linux download, OS-aware pairing and remote icons
+- [x] Automatic Linux/Windows/Android release assets and documentation
+- [x] Verify Linux service packaging, agent APIs, Windows cross-build and remote flows with safe power-command stubs
+- [ ] Real Linux install, desktop lock, suspend and Wake-on-LAN verification — needs a systemd desktop PC and phone
+- [ ] First GitHub release build — needs a new v* release tag on the updated code

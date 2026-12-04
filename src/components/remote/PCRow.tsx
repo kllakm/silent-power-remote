@@ -4,7 +4,7 @@ import { useRef, useState, type PointerEvent } from "react";
 import type { PairedPC, PingResult } from "@/lib/pcs";
 import { formatLastSeen, type QuickAction } from "@/lib/settings";
 import { ACTION_META } from "./actions";
-import { WindowsLogo } from "./logos";
+import { PCLogo } from "./logos";
 
 const THRESHOLD = 96;
 
@@ -95,7 +95,7 @@ export function PCRow({
       >
         <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5">
           <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary">
-            <WindowsLogo className="size-5" />
+            <PCLogo os={pc.os} className="size-5" />
           </span>
           <div className="min-w-0">
             <p className="truncate text-[15px] font-semibold">{pc.name}</p>

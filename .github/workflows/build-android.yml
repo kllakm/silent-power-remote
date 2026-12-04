@@ -14,6 +14,8 @@ on:
       - "package.json"
       - "bun.lock"
       - ".github/workflows/build-android.yml"
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -23,9 +25,12 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || (github.ref_type == 'tag' && github.ref_name) || '' }}
       ANDROID_VERSION_CODE: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || github.ref }}
 
       - uses: actions/setup-node@v4
         with:
@@ -57,8 +62,8 @@ jobs:
 
       - name: Set the Android version name
         run: |
-          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
-            echo "ANDROID_VERSION_NAME=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          if [ -n "$RELEASE_TAG" ]; then
+            echo "ANDROID_VERSION_NAME=${RELEASE_TAG#v}" >> "$GITHUB_ENV"
           else
             echo "ANDROID_VERSION_NAME=0.0.0-dev.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
           fi
@@ -76,7 +81,8 @@ jobs:
           path: android/app/build/outputs/apk/debug/SilentPowerRemote.apk
 
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(env.RELEASE_TAG, 'v')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.RELEASE_TAG }}
           files: android/app/build/outputs/apk/debug/SilentPowerRemote.apk

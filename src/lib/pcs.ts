@@ -3,6 +3,7 @@ import { loadSettings } from "@/lib/settings";
 import { isNative } from "@/lib/platform";
 
 export interface PairedPC {
+  os?: "windows" | "linux";
   id: string;
   name: string;
   token: string;
@@ -59,6 +60,7 @@ export function pcFromParams(params: URLSearchParams): PairedPC | null {
     port: Number.isInteger(port) && port > 0 && port < 65536 ? port : DEFAULT_PORT,
     mac: normalizeMac(params.get("mac") ?? ""),
     name: params.get("name")?.trim() || ip,
+    os: params.get("os") === "linux" ? "linux" : "windows",
   };
 }
 
@@ -85,7 +87,7 @@ export function pcFromQrText(text: string): PairedPC | null {
 export function normalizeMac(mac: string): string {
   const hex = mac.replace(/[^0-9a-fA-F]/g, "").toUpperCase();
   if (hex.length !== 12) return "";
-  return hex.match(/.{2}/g)!.join(":");
+  return hex.match(/.{2}/g)?.join(":") ?? "";
 }
 
 const base = (pc: PairedPC) => `http://${pc.ip}:${pc.port}`;

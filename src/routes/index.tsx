@@ -2,9 +2,10 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { ArrowRight, ArrowUpRight, Coffee, Power } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ANDROID_APK_URL, DONATE_URL, GOOGLE_PLAY_URL, WINDOWS_SETUP_URL } from "@/config/links";
+import { ANDROID_APK_URL, DONATE_URL, GOOGLE_PLAY_URL, WINDOWS_SETUP_URL, LINUX_AGENT_URL } from "@/config/links";
 import { hasPairingParams } from "@/lib/pcs";
 import { isNative } from "@/lib/wol";
+import { LinuxLogo } from "@/components/remote/logos";
 import { LiveDemo } from "@/components/landing/LiveDemo";
 import { AndroidShowcase } from "@/components/landing/AndroidShowcase";
 import { LanVisual, PacketVisual, QrVisual, TrayVisual } from "@/components/landing/FeatureVisuals";
@@ -32,7 +33,7 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "SilentPower Remote — Turn your PC off from your phone" },
-      { name: "description", content: "Control your PC from your phone. Android widgets, Quick Settings tiles, Dark and Light themes, QR pairing and Wake-on-LAN. Local-first, optional relay, no accounts." },
+      { name: "description", content: "Control your Windows or Linux PC from your phone. Android widgets, Quick Settings tiles, Dark and Light themes, QR pairing and Wake-on-LAN. Local-first, optional relay, no accounts." },
       { property: "og:title", content: "SilentPower Remote" },
       { property: "og:description", content: "Shut down, restart, sleep, lock and wake your PC. Discover Android home-screen widgets, Quick Settings tiles and themes, with optional relay fallback." },
       { property: "og:type", content: "website" },
@@ -89,14 +90,14 @@ function Landing() {
         {/* Hero */}
         <section className="relative isolate pt-32 sm:pt-40">
           <div className="mx-auto max-w-5xl px-5 text-center">
-            <p className="animate-rise text-[13px] font-medium uppercase tracking-[0.2em] text-muted-foreground">SilentPower for Windows</p>
+            <p className="animate-rise text-[13px] font-medium uppercase tracking-[0.2em] text-muted-foreground">SilentPower for Windows & Linux</p>
             <h1 className="mt-5 animate-rise text-[clamp(2.75rem,8vw,6.5rem)] font-semibold leading-[0.95] tracking-[-0.05em] [animation-delay:80ms]">
               Turn off your PC.
               <br />
               <span className="text-muted-foreground">From anywhere.</span>
             </h1>
             <p className="mx-auto mt-7 max-w-xl animate-rise text-lg leading-relaxed text-muted-foreground [animation-delay:160ms] sm:text-xl">
-              A silent Windows service and a remote in your pocket. Shut down, restart, sleep, lock and wake, with one scan to set up.
+              A silent PC service and a remote in your pocket. Shut down, restart, sleep, lock and wake, with one scan to set up.
             </p>
             <div className="mt-10 flex animate-rise flex-col items-center justify-center gap-4 [animation-delay:240ms] sm:flex-row">
               <Button asChild size="lg" className="h-12 rounded-full px-7 text-[15px] font-medium">
@@ -140,7 +141,7 @@ function Landing() {
               <span className="text-muted-foreground"> Ready the moment you need it.</span>
             </h2>
             <div className="mt-16 grid gap-4 md:grid-cols-6">
-              <Tile className="md:col-span-4" title="Zero System Tray Clutter" body="Runs as a native Windows Service. Nothing in the tray, nothing at startup, nothing to close.">
+              <Tile className="md:col-span-4" title="Zero System Tray Clutter" body="Runs as a Windows service or Linux systemd service. Nothing in the tray, nothing at startup, nothing to close.">
                 <TrayVisual />
               </Tile>
               <Tile className="md:col-span-2" title="Instant QR Pairing" body="Scan the code the installer shows. No IP addresses or firewall rules to set.">
@@ -170,7 +171,7 @@ function Landing() {
                 <h2 className="text-4xl font-semibold tracking-[-0.04em] sm:text-6xl">Set up in under a minute.</h2>
                 <ol className="mt-10 space-y-6">
                   {[
-                    ["Run the installer", "It installs the background service and opens the firewall port for you."],
+                    ["Run the installer", "Windows: run the setup. Linux: extract the archive and run sudo ./install.sh."],
                     ["Scan the QR code", "A pairing code appears on your PC. Scan it with your phone."],
                     ["Control your PC", "Shut down, restart, sleep, lock and wake from your phone."],
                   ].map(([t, d], i) => (
@@ -193,6 +194,15 @@ function Landing() {
                   href={WINDOWS_SETUP_URL}
                   cta="Download for Windows"
                   icon={<WindowsLogo className="size-4" />}
+                />
+                <DownloadCard
+                  platform="Linux · x86-64 · systemd"
+                  title="Linux Service"
+                  file="SilentPowerLinux-amd64.tar.gz"
+                  body="Ubuntu, Debian, Fedora and Linux Mint. Extract, then run sudo ./install.sh in a terminal."
+                  href={LINUX_AGENT_URL}
+                  cta="Download for Linux"
+                  icon={<LinuxLogo className="size-4" />}
                 />
                 <DownloadCard
                   platform="Android 8+"

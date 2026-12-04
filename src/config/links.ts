@@ -5,6 +5,7 @@
 export const GITHUB_REPO = "kllakm/silent-power-remote";
 
 export const WINDOWS_SETUP_URL = `https://github.com/${GITHUB_REPO}/releases/latest/download/SilentPowerSetup.exe`;
+export const LINUX_AGENT_URL = `https://github.com/${GITHUB_REPO}/releases/latest/download/SilentPowerLinux-amd64.tar.gz`;
 export const ANDROID_APK_URL = `https://github.com/${GITHUB_REPO}/releases/latest/download/SilentPowerRemote.apk`;
 /** Leave empty until the app is listed on Google Play. */
 export const GOOGLE_PLAY_URL = "";

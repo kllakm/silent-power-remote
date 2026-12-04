@@ -5,6 +5,8 @@ on:
     tags: ["v*"]
     branches: [main]
     paths: ["pc-agent/**", ".github/workflows/build-windows-agent.yml"]
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -14,6 +16,7 @@ jobs:
   build:
     runs-on: windows-latest
     env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || (github.ref_type == 'tag' && github.ref_name) || '' }}
       CGO_ENABLED: "0"
       GOOS: windows
       GOARCH: amd64
@@ -25,6 +28,8 @@ jobs:
         working-directory: pc-agent
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || github.ref }}
 
       - uses: actions/setup-go@v5
         with:
@@ -37,7 +42,7 @@ jobs:
       - name: Embed the power icon and Windows version information
         shell: pwsh
         run: |
-          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '0.0.0.0' }
+          $version = if ($env:RELEASE_TAG) { $env:RELEASE_TAG.TrimStart('v') } else { '0.0.0.0' }
           go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64 --icon assets/SilentPower.ico --manifest gui --product-name SilentPower --file-description "SilentPower Windows Agent" --original-filename SilentPowerAgent.exe --file-version $version --product-version $version
 
       - name: Build SilentPowerAgent.exe
@@ -52,7 +57,7 @@ jobs:
       - name: Build SilentPowerSetup.exe
         shell: pwsh
         run: |
-          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '0.0.0-dev' }
+          $version = if ($env:RELEASE_TAG) { $env:RELEASE_TAG.TrimStart('v') } else { '0.0.0-dev' }
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" setup.iss
 
       - uses: actions/upload-artifact@v4
@@ -61,7 +66,8 @@ jobs:
           path: pc-agent/Output/SilentPowerSetup.exe
 
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(env.RELEASE_TAG, 'v')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.RELEASE_TAG }}
           files: pc-agent/Output/SilentPowerSetup.exe

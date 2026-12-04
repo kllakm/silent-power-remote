@@ -70,7 +70,7 @@ function SettingsPage() {
             {!settings.relayEnabled && (
               <p className="px-4 py-3 text-xs text-muted-foreground">
                 Local network only, including tiles and widgets. Wake still needs the local
-                network. This setting does not disconnect the Windows service from the relay.
+                network. This setting does not disconnect the PC service from the relay.
               </p>
             )}
           </Section>
@@ -136,7 +136,7 @@ function SettingsPage() {
               className="flex items-center gap-3 px-4 py-3.5 text-sm hover:bg-secondary"
             >
               <Download className="size-4 text-muted-foreground" />
-              <span className="flex-1">Get the Windows service & Android app</span>
+              <span className="flex-1">Get Windows, Linux & Android</span>
               <ChevronRight className="size-4 text-muted-foreground" />
             </Link>
           )}

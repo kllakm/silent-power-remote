@@ -33,7 +33,7 @@ use the editor.
 - Browser localStorage (`paired_pcs`) is the pairing source of truth; Android mirrors a validated snapshot in Keystore-encrypted, backup-disabled app-private storage solely for native tiles/widgets, so commands work without a WebView and no accounts or backend database are introduced.
 - Release download URLs live only in `src/config/links.ts` so releases are updated in one place.
 - Capacitor and html5-qrcode are loaded via dynamic import inside effects/handlers — they touch browser APIs and must not run during SSR.
-- `pc-agent/` is a standalone CGO-free Go module (Windows only); the web remote URL embedded in its QR code is set at build time with `-X main.webAppURL`.
+- `pc-agent/` is a standalone CGO-free Go module with shared transport/pairing and build-tagged Windows/Linux systemd adapters; the web remote URL embedded in its QR code is set at build time with `-X main.webAppURL`.
 - Remote status and commands try LAN first (1.5s timeout), then use the Cloudflare relay (`RELAY_URL`) only when the device-local `relayEnabled` setting permits; native tiles/widgets mirror this setting and check it before fallback so local-only mode never sends relay requests. The Go agent's outbound WebSocket is independent of this client preference.
 - The `relayEnabled` switch is Android-only: a browser page over HTTPS cannot reach a PC's plain-HTTP address, so the web remote never offers it and always uses the relay, ignoring a stored local-only preference.
 - `cloudflare-relay/` is a separate Worker project (own package.json/tsconfig), excluded from the app's tsconfig and eslint.
@@ -58,3 +58,5 @@ use the editor.
 - Native tile/widget dialogs follow the phone's system light/dark mode (they appear outside the app); widget setup instead mirrors the in-app dialog styling and theme so its pickers stay legible.
 - Remote screens scale rem to 17px via `html:has(.remote-app)` for readability on dense phones; the landing page keeps 16px.
 - Android startup draws a native in-app splash overlay matching the system splash layout (power mark on a 160dp tile) until the WebView loads, because some OEM skins show only the splash background colour.
+
+- Release workflows handle v* tag pushes and published GitHub releases, checking out the release tag explicitly so all platform assets match it. Linux ships an x86-64 tarball with an embedded systemd unit and root-only pairing; missing OS fields remain Windows for existing pairings.

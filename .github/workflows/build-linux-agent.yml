@@ -1,0 +1,60 @@
+name: Build Linux Agent
+
+on:
+  push:
+    tags: ["v*"]
+    branches: [main]
+    paths: ["pc-agent/**", ".github/workflows/build-linux-agent.yml"]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      CGO_ENABLED: "0"
+      GOOS: linux
+      GOARCH: amd64
+      RELEASE_TAG: ${{ github.event.release.tag_name || (github.ref_type == 'tag' && github.ref_name) || '' }}
+      WEB_APP_URL: ${{ vars.WEB_APP_URL || 'https://silentpower.kumalabs.cc/app' }}
+      RELAY_URL: ${{ vars.RELAY_URL || 'https://relay.kllakm.workers.dev' }}
+    defaults:
+      run:
+        working-directory: pc-agent
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || github.ref }}
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+          cache: false
+      - name: Test Linux actions and shared agent protocol
+        run: go test ./...
+      - name: Build and package the x86-64 Linux service
+        run: |
+          mkdir -p release/SilentPowerLinux-amd64
+          go build -trimpath -ldflags="-s -w -X main.webAppURL=$WEB_APP_URL -X main.defaultRelay=$RELAY_URL" -o release/SilentPowerLinux-amd64/SilentPowerAgent .
+          cp linux/install.sh linux/uninstall.sh linux/README.md linux/silentpower.service release/SilentPowerLinux-amd64/
+          chmod 755 release/SilentPowerLinux-amd64/SilentPowerAgent release/SilentPowerLinux-amd64/*.sh
+          tar -czf release/SilentPowerLinux-amd64.tar.gz -C release SilentPowerLinux-amd64
+          cd release
+          sha256sum SilentPowerLinux-amd64.tar.gz > SilentPowerLinux-amd64.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SilentPowerLinux-amd64
+          path: |
+            pc-agent/release/SilentPowerLinux-amd64.tar.gz
+            pc-agent/release/SilentPowerLinux-amd64.sha256
+      - name: Attach Linux files to GitHub Release
+        if: startsWith(env.RELEASE_TAG, 'v')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          files: |
+            pc-agent/release/SilentPowerLinux-amd64.tar.gz
+            pc-agent/release/SilentPowerLinux-amd64.sha256

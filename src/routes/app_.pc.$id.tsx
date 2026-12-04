@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { AppBar, Section } from "@/components/remote/AppBar";
 import { StatusPill } from "@/components/remote/PCRow";
-import { WindowsLogo } from "@/components/remote/logos";
+import { PCLogo } from "@/components/remote/logos";
 import { ACTION_META, runAction, tapFeedback } from "@/components/remote/actions";
 import { useStatuses } from "@/components/remote/use-statuses";
 import { useRemoteSettings } from "@/components/remote/use-settings";
@@ -45,7 +45,7 @@ export const Route = createFileRoute("/app_/pc/$id")({
         name: "description",
         content: "Status, controls and connection details for one paired PC.",
       },
-      { property: "og:title", content: "SilentPower Remote" },
+      { property: "og:title", content: "PC controls — SilentPower" },
       {
         property: "og:description",
         content: "Status, controls and connection details for one paired PC.",
@@ -151,12 +151,12 @@ function PCDetail() {
       <main className="mx-auto max-w-xl px-4 pb-10">
         <div className="mt-5 flex items-center gap-4 rounded-2xl border border-border bg-card p-4">
           <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-secondary">
-            <WindowsLogo className="size-6" />
+            <PCLogo os={pc.os} className="size-6" />
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-lg font-semibold">{pc.name}</p>
             <p className="text-xs text-muted-foreground">
-              Windows · last seen {formatLastSeen(lastSeen[pc.id]).toLowerCase()}
+              {pc.os === "linux" ? "Linux" : "Windows"} · last seen {formatLastSeen(lastSeen[pc.id]).toLowerCase()}
             </p>
           </div>
           <StatusPill conn={conn} />

@@ -5,7 +5,7 @@ import { buildMagicPacket } from "@/lib/wol";
 describe("pairing params", () => {
   it("builds a PC from id, token, ip, port, mac and name", () => {
     const pc = pcFromParams(new URLSearchParams("id=a1&token=t&ip=192.168.1.5&port=9000&mac=aa-bb-cc-dd-ee-ff&name=Desk"));
-    expect(pc).toEqual({ id: "a1", token: "t", ip: "192.168.1.5", port: 9000, mac: "AA:BB:CC:DD:EE:FF", name: "Desk" });
+    expect(pc).toEqual({ id: "a1", token: "t", ip: "192.168.1.5", port: 9000, mac: "AA:BB:CC:DD:EE:FF", name: "Desk", os: "windows" });
   });
   it("defaults the port to 8765 and rejects missing token", () => {
     expect(pcFromParams(new URLSearchParams("id=a&token=t&ip=1.2.3.4"))?.port).toBe(8765);
@@ -15,9 +15,18 @@ describe("pairing params", () => {
     expect(pcFromQrText("https://x.app/?id=a&token=t&ip=10.0.0.2")?.ip).toBe("10.0.0.2");
   });
   it("re-pairing the same id replaces the old entry", () => {
-    const a = pcFromParams(new URLSearchParams("id=a&token=t1&ip=1.1.1.1"))!;
+    const a = pcFromParams(new URLSearchParams("id=a&token=t1&ip=1.1.1.1"));
+    if (!a) throw new Error("Pairing should be valid");
     const b = { ...a, token: "t2" };
     expect(upsertPC([a], b)).toEqual([b]);
+  });
+  it("preserves Linux from a URL and JSON QR payload", () => {
+    expect(pcFromQrText("https://x.app/app/?id=linux&token=t&ip=10.0.0.2&os=linux")?.os).toBe("linux");
+    expect(pcFromQrText('{"id":"linux","token":"t","ip":"10.0.0.2","os":"linux"}')?.os).toBe("linux");
+  });
+  it("treats legacy and unknown OS pairings as Windows", () => {
+    expect(pcFromParams(new URLSearchParams("id=a&token=t&ip=10.0.0.2"))?.os).toBe("windows");
+    expect(pcFromParams(new URLSearchParams("id=a&token=t&ip=10.0.0.2&os=other"))?.os).toBe("windows");
   });
 });
 

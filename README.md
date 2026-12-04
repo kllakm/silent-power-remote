@@ -1,14 +1,14 @@
 # SilentPower Remote
 
-Turn your Windows PC off, restart it, put it to sleep or lock it — from your phone.
+Turn your Windows or Linux PC off, restart it, put it to sleep or lock it — from your phone.
 
-SilentPower is a tiny Windows service plus a mobile-friendly web remote. Install it once, scan a QR code, and your phone becomes a power button for your PC. No tray icon, no accounts, no subscriptions.
+SilentPower is a tiny Windows or Linux systemd service plus a mobile-friendly web remote. Install it once, scan a QR code, and your phone becomes a power button for your PC. No tray icon, no accounts, no subscriptions.
 
 **Website & web remote:** https://silentpower.kumalabs.cc
 
 ## Features
 
-- **Invisible on your PC** — runs as a native Windows service with no tray icon or window.
+- **Invisible on your PC** — runs as a Windows service or Linux systemd service with no tray icon or window.
 - **QR pairing** — scan once; no IP addresses, firewall rules or MAC hunting.
 - **Wi-Fi first** — commands go straight to your PC over your home network.
 - **Works away from home** — falls back to a lightweight Cloudflare relay when your phone isn't on the same network.
@@ -25,6 +25,7 @@ SilentPower is a tiny Windows service plus a mobile-friendly web remote. Install
 | Platform                      | File                                                                                                                  |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | Windows (service + installer) | [SilentPowerSetup.exe](https://github.com/kllakm/silent-power-remote/releases/latest/download/SilentPowerSetup.exe)   |
+| Linux (x86-64, systemd)       | `SilentPowerLinux-amd64.tar.gz` — [download from the website](https://silentpower.kumalabs.cc/#download) |
 | Android                       | [SilentPowerRemote.apk](https://github.com/kllakm/silent-power-remote/releases/latest/download/SilentPowerRemote.apk) |
 
 If Windows SmartScreen appears, click **More info → Run anyway**.
@@ -38,6 +39,14 @@ If Windows SmartScreen appears, click **More info → Run anyway**.
 Need to pair another phone? Open **SilentPower - Pair a Phone** from the Start menu.
 
 Lost a phone or want to start fresh? Open **SilentPower - Reset Pairing**. It unpairs every phone and browser at once and shows a new QR code to scan.
+
+### Linux quick start
+
+Download and extract `SilentPowerLinux-amd64.tar.gz`, open a terminal in the extracted folder, and run `sudo ./install.sh`. Scan the terminal QR code. Supported target: Intel/AMD 64-bit Ubuntu, Debian, Fedora and Linux Mint with systemd (not ARM). The archive includes installation/removal scripts, the service unit and detailed instructions; see [Linux instructions](pc-agent/linux/README.md).
+
+Linux power actions use systemd; Lock uses logind's lock-sessions signal and requires a supporting desktop such as GNOME/KDE. Wake and suspend depend on hardware/firmware support. A firewall may need a rule allowing TCP 8765 from your trusted local subnet; no automatic firewall changes or internet port forwarding are made. The outbound relay works without opening an incoming port.
+
+Pair again with `sudo /usr/local/lib/silentpower/SilentPowerAgent --pair`; revoke every pairing with `--reset-pairing`. Re-running the installer updates the service without changing pairings. `sudo ./uninstall.sh` removes the service but retains root-only configuration in `/var/lib/silentpower/config.json`.
 
 ## How it works
 
@@ -80,11 +89,11 @@ This protects first registration, not a stolen pairing token or a compromised re
 | Path                  | What it is                                                              |
 | --------------------- | ----------------------------------------------------------------------- |
 | `src/`                | Landing page and web remote (TanStack Start, React, Tailwind)           |
-| `pc-agent/`           | Windows service in Go, power icon and Inno Setup installer script       |
+| `pc-agent/`           | Shared Go protocol, Windows service/installer, Linux systemd adapter and scripts |
 | `android/`            | Native Android shell, launcher icons and dark launch screens            |
 | `resources/`          | Master SilentPower icon artwork                                         |
 | `cloudflare-relay/`   | Cloudflare Worker + Durable Object relay                                |
-| `.github/workflows/`  | Builds and publishes the Windows installer and Android APK on `v*` tags |
+| `.github/workflows/`  | Builds Windows installer, Linux archive/checksum and Android APK for releases |
 | `capacitor.config.ts` | Android app wrapper config                                              |
 
 ## Development
@@ -124,14 +133,18 @@ cd android
 
 The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. These builds use Android's debug signature and are intended for direct testing, not Google Play distribution.
 
-Release a new Windows installer and Android APK together:
+Release a new Windows installer, Linux archive and Android APK together:
 
 ```sh
 git tag v1.0.1
 git push origin v1.0.1
 ```
 
-Both files are attached to the GitHub release automatically. On Android, allow installation from your browser when prompted, then open `SilentPowerRemote.apk`.
+All files are attached to the GitHub release automatically. You can also publish a `v*` release in GitHub's Releases page: all three workflows build the release's exact tag and attach their files. Publishing the website is separate and does not trigger GitHub builds. A tag points to a specific commit: use a new tag on the latest code to release changes. Branch builds upload Actions artifacts only; manual runs against a `v*` tag attach release assets. Builds triggered by a tag create the release using GitHub's built-in token, so that automated release creation does not trigger another published-release build.
+
+Linux assets are `SilentPowerLinux-amd64.tar.gz` and `SilentPowerLinux-amd64.sha256`; verify with `sha256sum -c SilentPowerLinux-amd64.sha256`. No Go runtime or C library dependency is required. Linux and Windows share LAN/relay authentication and QR pairing. Linux QR codes now include the OS; existing Windows pairings continue to display Windows without re-pairing. The next APK includes Linux icons/labels; older APKs can control Linux but display the Windows icon.
+
+On Android, allow installation from your browser when prompted, then open `SilentPowerRemote.apk`.
 
 ## Support the project
 
