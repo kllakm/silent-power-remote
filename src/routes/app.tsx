@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { QrScanner } from "@/components/remote/QrScanner";
 import { AppBar } from "@/components/remote/AppBar";
+import { UpdateBanner } from "@/components/remote/UpdateBanner";
 import { PCRow } from "@/components/remote/PCRow";
 import { ACTION_META, runAction, tapFeedback } from "@/components/remote/actions";
 import { useStatuses } from "@/components/remote/use-statuses";
@@ -164,6 +165,7 @@ function Dashboard() {
       />
 
       <main className="mx-auto max-w-xl px-4 pb-10">
+        <UpdateBanner />
         {pcs.length > 0 && (
           <nav className="mt-4 flex gap-1.5" aria-label="Filter PCs">
             {FILTERS.map((f) => (
