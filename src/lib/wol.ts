@@ -17,11 +17,7 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(s);
 }
 
-export async function isNative(): Promise<boolean> {
-  if (typeof window === "undefined") return false;
-  const { Capacitor } = await import("@capacitor/core");
-  return Capacitor.isNativePlatform();
-}
+export { isNative } from "./platform";
 
 /** Broadcast targets: the global broadcast plus the PC's own /24 subnet broadcast, which many routers and Android handle more reliably. */
 export function wakeTargets(ip?: string): string[] {

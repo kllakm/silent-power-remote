@@ -1,5 +1,6 @@
 import { RELAY_URL } from "@/config/links";
 import { loadSettings } from "@/lib/settings";
+import { isNative } from "@/lib/platform";
 
 export interface PairedPC {
   id: string;
@@ -106,6 +107,16 @@ async function fetchWithTimeout(url: string, init: RequestInit = {}, timeoutMs =
   }
 }
 
+/**
+ * The local-only switch only exists in the Android app: a browser page loaded over
+ * HTTPS cannot reach a PC's plain-HTTP address at all, so there it would leave no
+ * working path. Read fresh at each use so a change mid-request still applies.
+ */
+async function relayAllowed(): Promise<boolean> {
+  if (!(await isNative())) return true;
+  return loadSettings().relayEnabled;
+}
+
 /** LAN first; relay fallback is opt-in through the saved setting (on by default). */
 export async function ping(pc: PairedPC): Promise<PingResult> {
   try {
@@ -114,12 +125,12 @@ export async function ping(pc: PairedPC): Promise<PingResult> {
   } catch {
     /* fall through to relay */
   }
-  if (!loadSettings().relayEnabled) return { online: false, mode: "offline" };
+  if (!(await relayAllowed())) return { online: false, mode: "offline" };
   try {
     const res = await fetchWithTimeout(`${relay()}/status?id=${encodeURIComponent(pc.id)}`, {}, 4000);
     if (res.ok) {
       const data = (await res.json()) as { online?: boolean };
-      if (data.online && loadSettings().relayEnabled) return { online: true, mode: "cloud" };
+      if (data.online && (await relayAllowed())) return { online: true, mode: "cloud" };
     }
   } catch {
     /* offline */
@@ -143,7 +154,7 @@ export async function sendPower(pc: PairedPC, action: PowerAction): Promise<"lan
     if (!lanRes.ok) throw new Error(`The PC answered with an error (${lanRes.status}).`);
     return "lan";
   }
-  if (!loadSettings().relayEnabled) {
+  if (!(await relayAllowed())) {
     throw new Error(`Couldn't reach ${pc.name} on your local network. Relay fallback is turned off.`);
   }
   let res: Response;

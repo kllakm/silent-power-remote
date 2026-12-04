@@ -12,7 +12,7 @@ SilentPower is a tiny Windows service plus a mobile-friendly web remote. Install
 - **QR pairing** — scan once; no IP addresses, firewall rules or MAC hunting.
 - **Wi-Fi first** — commands go straight to your PC over your home network.
 - **Works away from home** — falls back to a lightweight Cloudflare relay when your phone isn't on the same network.
-- **Optional relay fallback** — turn it off in Settings for local-network-only control, including Android tiles and widgets.
+- **Optional relay fallback** — turn it off in the Android app's Settings for local-network-only control, including tiles and widgets.
 - **No accounts** — paired PCs are stored only on your phone.
 - **Wake-on-LAN** — power your PC on from the Android app.
 - **Dark, Light or System appearance** — Dark by default; System follows your phone or browser's theme.
@@ -55,7 +55,7 @@ Android native controls need a real-device check after installing a new APK, par
 
 ### Connection path
 
-**Settings → Connection → Relay fallback** is on by default. Turn it off to prevent the remote, Quick Settings tiles and widgets from checking status or sending commands through the relay. If the PC cannot be reached directly, it appears offline and commands report a local-network connection error. Wake-on-LAN remains local-only either way. The preference stays on this device; it does not disconnect the Windows service's outbound relay connection. HTTPS browsers may block direct HTTP LAN requests, so local-only operation is best suited to the Android app.
+**Android app → Settings → Connection → Relay fallback** is on by default. Turn it off to prevent the remote, Quick Settings tiles and widgets from checking status or sending commands through the relay. If the PC cannot be reached directly, it appears offline and commands report a local-network connection error. Wake-on-LAN remains local-only either way. The preference stays on this device; it does not disconnect the Windows service's outbound relay connection. The switch is offered in the Android app only: a browser page loaded over HTTPS cannot reach a PC's plain-HTTP address, so the web remote always relies on the relay and ignores a stored local-only preference.
 
 ```text
  Phone (web remote / Android app)

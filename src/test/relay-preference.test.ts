@@ -3,11 +3,28 @@ import { ping, sendPower, type PairedPC } from "@/lib/pcs";
 import { DEFAULT_SETTINGS, saveSettings } from "@/lib/settings";
 import { RELAY_URL } from "@/config/links";
 
+// The local-only switch only exists in the Android app, so the tests that exercise it
+// have to say they are running there; the browser path always keeps the relay.
+const mocks = vi.hoisted(() => ({ native: false }));
+
+vi.mock("@capacitor/core", () => ({
+  Capacitor: {
+    isNativePlatform: () => mocks.native,
+    getPlatform: () => "web",
+  },
+  registerPlugin: () => ({}),
+}));
+
 const pc: PairedPC = { id: "test-device", name: "Test PC", ip: "192.168.1.20", port: 8765, token: "fictional-test-token", mac: "AA:BB:CC:DD:EE:FF" };
 const request = vi.fn<typeof fetch>();
 
 describe("relay preference across status and commands", () => {
-  beforeEach(() => { localStorage.clear(); request.mockReset(); vi.stubGlobal("fetch", request); });
+  beforeEach(() => {
+    localStorage.clear();
+    request.mockReset();
+    mocks.native = true;
+    vi.stubGlobal("fetch", request);
+  });
   afterEach(() => { vi.unstubAllGlobals(); });
 
   it("never requests relay status when local-only mode cannot reach the PC", async () => {
@@ -58,5 +75,23 @@ describe("relay preference across status and commands", () => {
     });
     await expect(sendPower(pc, "sleep")).rejects.toThrow("Relay fallback is turned off");
     expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses the relay in a browser even when the stored preference says local-only", async () => {
+    mocks.native = false;
+    saveSettings({ ...DEFAULT_SETTINGS, relayEnabled: false });
+    request.mockRejectedValueOnce(new Error("LAN unreachable"))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ online: true })));
+    expect(await ping(pc)).toEqual({ online: true, mode: "cloud" });
+    expect(request.mock.calls[1]?.[0]).toBe(`${RELAY_URL}/status?id=test-device`);
+  });
+
+  it("sends browser commands through the relay even when the stored preference says local-only", async () => {
+    mocks.native = false;
+    saveSettings({ ...DEFAULT_SETTINGS, relayEnabled: false });
+    request.mockRejectedValueOnce(new Error("LAN unreachable"))
+      .mockResolvedValueOnce(new Response(null, { status: 200 }));
+    expect(await sendPower(pc, "sleep")).toBe("cloud");
+    expect(request.mock.calls[1]?.[0]).toBe(`${RELAY_URL}/power`);
   });
 });

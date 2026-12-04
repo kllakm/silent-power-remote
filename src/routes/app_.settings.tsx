@@ -56,20 +56,25 @@ function SettingsPage() {
             {([{ value: "dark", label: "Dark", icon: Moon }, { value: "light", label: "Light", icon: Sun }, { value: "system", label: "System", icon: Smartphone }] as const).map(({ value, label, icon: Icon }) => <RadioGroupPrimitive.Item key={value} value={value} asChild><Button variant={settings.theme === value ? "default" : "secondary"} className={`h-16 flex-col gap-1.5 rounded-xl text-xs ${settings.theme === value ? "" : "text-muted-foreground"}`}><Icon className="size-4" />{label}</Button></RadioGroupPrimitive.Item>)}
           </RadioGroup>
         </Section>
-        <Section title="Connection">
-          <Toggle
-            icon={Cloud}
-            label="Relay fallback"
-            hint="Use the relay when the PC cannot be reached directly"
-            checked={settings.relayEnabled}
-            onChange={(v) => update({ relayEnabled: v })}
-          />
-          {!settings.relayEnabled && (
-            <p className="px-4 py-3 text-xs text-muted-foreground">
-              Local network only{native ? ", including tiles and widgets" : ""}. Wake still needs the local network. This setting does not disconnect the Windows service from the relay.{!native && " Some browsers block direct local connections from an HTTPS website."}
-            </p>
-          )}
-        </Section>
+        {/* Browsers block direct HTTP calls to a PC from an HTTPS page, so the
+            local-only switch would leave the web remote with no working path. */}
+        {native && (
+          <Section title="Connection">
+            <Toggle
+              icon={Cloud}
+              label="Relay fallback"
+              hint="Use the relay when the PC cannot be reached directly"
+              checked={settings.relayEnabled}
+              onChange={(v) => update({ relayEnabled: v })}
+            />
+            {!settings.relayEnabled && (
+              <p className="px-4 py-3 text-xs text-muted-foreground">
+                Local network only, including tiles and widgets. Wake still needs the local
+                network. This setting does not disconnect the Windows service from the relay.
+              </p>
+            )}
+          </Section>
+        )}
         <Section title="Controls">
           <Toggle
             icon={ShieldCheck}
