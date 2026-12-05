@@ -2,7 +2,6 @@ name: Build Windows Agent
 
 on:
   push:
-    tags: ["v*"]
     branches: [main]
     paths: ["pc-agent/**", ".github/workflows/build-windows-agent.yml"]
   release:

@@ -4,6 +4,12 @@ import { describe, expect, it } from "vitest";
 const workflow = (name: string) => readFileSync(`${process.cwd()}/.github/workflows/${name}`, "utf8");
 
 describe("release automation", () => {
+  const names = [
+    "build-windows-agent.yml",
+    "build-android.yml",
+    "build-linux-agent.yml",
+  ] as const;
+
   for (const [name, asset] of [
     ["build-windows-agent.yml", "pc-agent/Output/SilentPowerSetup.exe"],
     ["build-android.yml", "android/app/build/outputs/apk/debug/SilentPowerRemote.apk"],
@@ -17,6 +23,15 @@ describe("release automation", () => {
       expect(source).toContain(asset);
     });
   }
+
+  it("publishing one release starts each workflow once, never on the tag too", () => {
+    for (const name of names) {
+      const onBlock = workflow(name).split(/^permissions:/m)[0];
+      expect(onBlock).toMatch(/release:\s*types: \[published\]/);
+      expect(onBlock).not.toMatch(/tags:/);
+    }
+  });
+
   it("Linux releases target x86-64 without CGO and include their checksum", () => {
     const source = workflow("build-linux-agent.yml");
     expect(source).toMatch(/GOARCH: amd64/);

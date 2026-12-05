@@ -133,14 +133,9 @@ cd android
 
 The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. These builds use Android's debug signature and are intended for direct testing, not Google Play distribution.
 
-Release a new Windows installer, Linux archive and Android APK together:
+Release a new Windows installer, Linux archive and Android APK together: publish a release in GitHub's Releases page with a `v*` tag (for example `v1.0.1`). All three workflows then build that release's exact tag and attach their files to it — one run per platform.
 
-```sh
-git tag v1.0.1
-git push origin v1.0.1
-```
-
-All files are attached to the GitHub release automatically. You can also publish a `v*` release in GitHub's Releases page: all three workflows build the release's exact tag and attach their files. Publishing the website is separate and does not trigger GitHub builds. A tag points to a specific commit: use a new tag on the latest code to release changes. Branch builds upload Actions artifacts only; manual runs against a `v*` tag attach release assets. Builds triggered by a tag create the release using GitHub's built-in token, so that automated release creation does not trigger another published-release build.
+Publishing the website is separate and does not trigger GitHub builds. A release points at a specific commit: use a new tag on the latest code to release changes. Pushes to `main` upload Actions artifacts only; manual runs against a `v*` tag attach release assets.
 
 Linux assets are `SilentPowerLinux-amd64.tar.gz` and `SilentPowerLinux-amd64.sha256`; verify with `sha256sum -c SilentPowerLinux-amd64.sha256`. No Go runtime or C library dependency is required. Linux and Windows share LAN/relay authentication and QR pairing. Linux QR codes now include the OS; existing Windows pairings continue to display Windows without re-pairing. The next APK includes Linux icons/labels; older APKs can control Linux but display the Windows icon.
 

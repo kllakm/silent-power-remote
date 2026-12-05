@@ -2,7 +2,6 @@ name: Build Linux Agent
 
 on:
   push:
-    tags: ["v*"]
     branches: [main]
     paths: ["pc-agent/**", ".github/workflows/build-linux-agent.yml"]
   release:

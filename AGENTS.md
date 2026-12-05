@@ -59,5 +59,5 @@ use the editor.
 - Remote screens scale rem to 17px via `html:has(.remote-app)` for readability on dense phones; the landing page keeps 16px.
 - Android startup draws a native in-app splash overlay matching the system splash layout (power mark on a 160dp tile) until the WebView loads, because some OEM skins show only the splash background colour.
 
-- Release workflows handle v* tag pushes and published GitHub releases, checking out the release tag explicitly so all platform assets match it. Linux ships an x86-64 tarball with an embedded systemd unit and root-only pairing; missing OS fields remain Windows for existing pairings.
+- Release workflows build only from published GitHub releases (plus manual dispatch and main-branch CI), never from tag pushes, so one release starts exactly one run per platform; they check out the release tag explicitly so all platform assets match it. Linux ships an x86-64 tarball with an embedded systemd unit and root-only pairing; missing OS fields remain Windows for existing pairings.
 - The Android update banner compares the installed APK version with GitHub's latest release tag (versionName comes from the tag), dismissing per version; the web remote never shows it.
