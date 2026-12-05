@@ -68,14 +68,14 @@ function TilesPreview() {
             <div key={label} className="flex h-20 items-center gap-2 rounded-[22px] bg-primary px-3 text-primary-foreground"><Icon className="size-5 shrink-0" /><span className="text-xs font-medium">{label}</span></div>
           ))}
           {[
-            { label: "Sleep · Studio PC", icon: Moon },
-            { label: "Wake · Studio PC", icon: Zap },
-            { label: "Lock · Office", icon: Lock },
-            { label: "Shut Down · Office", icon: Power },
-          ].map(({ label, icon: Icon }) => (
+            { label: "Sleep", device: "Studio PC", icon: Moon },
+            { label: "Wake", device: "Studio PC", icon: Zap },
+            { label: "Lock", device: "Office", icon: Lock },
+            { label: "Shut Down", device: "Office", icon: Power },
+          ].map(({ label, device, icon: Icon }) => (
             <div key={label} className="flex h-[88px] items-center gap-2 rounded-[22px] bg-secondary px-3">
               <Icon className="size-5 shrink-0" />
-              <div className="min-w-0"><p className="text-[11px] font-medium leading-relaxed">{label}</p><p className="mt-1 text-[9px] text-muted-foreground">PC control</p></div>
+              <div className="min-w-0"><p className="text-[11px] font-medium leading-relaxed">{label}</p><p className="mt-1 text-[9px] text-muted-foreground">{device}</p></div>
             </div>
           ))}
         </div>

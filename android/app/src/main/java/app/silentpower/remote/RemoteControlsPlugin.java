@@ -100,7 +100,7 @@ public class RemoteControlsPlugin extends Plugin {
                 if (pc == null) throw new IllegalArgumentException("Configure this tile first.");
                 String action = tile.optString("action");
                 StatusBarManager manager = getActivity().getSystemService(StatusBarManager.class);
-                manager.requestAddTileService(RemoteTileService.component(getContext(), slot), ControlRules.label(action) + " · " + pc.optString("name"), Icon.createWithResource(getContext(), ControlAppearance.icon(action)), getActivity().getMainExecutor(), (result) -> {
+                manager.requestAddTileService(RemoteTileService.component(getContext(), slot), ControlRules.label(action), Icon.createWithResource(getContext(), ControlAppearance.icon(action)), getActivity().getMainExecutor(), (result) -> {
                     String status = result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ? "added" : result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED ? "already" : "declined";
                     call.resolve(new JSObject().put("result", status));
                 });

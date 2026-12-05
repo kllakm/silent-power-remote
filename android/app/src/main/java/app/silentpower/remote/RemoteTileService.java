@@ -30,10 +30,10 @@ public class RemoteTileService extends TileService {
             JSONObject pc = assignment == null ? null : ControlStore.pc(snapshot, assignment.optString("deviceId"));
             String action = assignment == null ? "" : assignment.optString("action");
             boolean configured = pc != null && ControlRules.validAction(action);
-            tile.setLabel(configured ? ControlRules.label(action) + " · " + pc.optString("name") : "SilentPower " + (slot() + 1));
+            tile.setLabel(configured ? ControlRules.label(action) : "SilentPower " + (slot() + 1));
             tile.setIcon(Icon.createWithResource(this, configured ? ControlAppearance.icon(action) : R.drawable.ic_action_shutdown));
             tile.setState(Tile.STATE_INACTIVE);
-            if (Build.VERSION.SDK_INT >= 29) tile.setSubtitle(configured ? "PC control" : "Not assigned");
+            if (Build.VERSION.SDK_INT >= 29) tile.setSubtitle(configured ? pc.optString("name") : "Not assigned");
             tile.updateTile();
         } catch (Exception error) { tile.setState(Tile.STATE_UNAVAILABLE); tile.updateTile(); }
     }
