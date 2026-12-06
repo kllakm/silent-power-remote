@@ -128,18 +128,20 @@ func (s *replayStore) persistLocked() error {
 	}
 	name := file.Name()
 	defer os.Remove(name)
-	if err := file.Chmod(0o600); err == nil {
-		_, err = file.Write(data)
-	}
-	if err == nil {
-		err = file.Sync()
-	}
-	closeErr := file.Close()
-	if err != nil {
+	if err := file.Chmod(0o600); err != nil {
+		_ = file.Close()
 		return err
 	}
-	if closeErr != nil {
-		return closeErr
+	if _, err := file.Write(data); err != nil {
+		_ = file.Close()
+		return err
+	}
+	if err := file.Sync(); err != nil {
+		_ = file.Close()
+		return err
+	}
+	if err := file.Close(); err != nil {
+		return err
 	}
 	return os.Rename(name, s.path)
 }

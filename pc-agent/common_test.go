@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -184,6 +186,35 @@ func TestCommandRateLimitIsPerSource(t *testing.T) {
 	}
 	if calls != lanCommandLimit+1 {
 		t.Fatalf("executed %d commands", calls)
+	}
+}
+
+func TestRelayRateLimitIsIsolatedFromLANSourceExhaustion(t *testing.T) {
+	limiter := newCommandLimiter()
+	now := time.Unix(1770000000, 0)
+	for i := 0; i < maxCommandSources; i++ {
+		if !limiter.allow(fmt.Sprintf("lan:192.0.2.%d", i), now, lanCommandLimit) {
+			t.Fatalf("source %d was rejected before capacity", i)
+		}
+	}
+	if limiter.allow("lan:198.51.100.1", now, lanCommandLimit) {
+		t.Fatal("new LAN source exceeded the bounded map")
+	}
+	if !limiter.allow("relay", now, relayCommandLimit) {
+		t.Fatal("LAN source exhaustion blocked relay commands")
+	}
+}
+
+func TestReplayPersistenceFailurePreventsExecution(t *testing.T) {
+	cfg := testConfig()
+	calls := 0
+	verifier := testVerifier(t, cfg, "/proc/silentpower-test/replay.json", func(action string) error { calls++; return nil })
+	command, _ := signCommand(cfg, "lock", 1770000000, testNonce(160))
+	if _, err := verifier.verifyAndExecute(mustJSON(t, command)); err == nil || !strings.Contains(err.Error(), "record command") {
+		t.Fatalf("persistence failure was ignored: %v", err)
+	}
+	if calls != 0 {
+		t.Fatal("command executed without a durable replay claim")
 	}
 }
 

@@ -96,6 +96,10 @@ func TestFirewallOptOutPersistsAndCanBeReenabled(t *testing.T) {
 	if _, err := configureFirewall(8765, true, false); err != nil {
 		t.Fatal(err)
 	}
+	afterOptOut, _ := readFirewallManifest()
+	if len(afterOptOut.Rules) != 0 || !afterOptOut.Disabled {
+		t.Fatalf("opt-out retained stale ownership: %+v", afterOptOut)
+	}
 	*calls = nil
 	message, err := configureFirewall(8765, false, false)
 	if err != nil || !strings.Contains(message, "remains disabled") || len(*calls) != 0 {
@@ -146,6 +150,51 @@ func TestFirewalldUsesRuntimeAndPermanentZoneRules(t *testing.T) {
 	}
 	if !foundPermanent {
 		t.Fatal("firewalld rule was not persisted independently")
+	}
+}
+
+func TestFailedFirewallCleanupKeepsOwnership(t *testing.T) {
+	fakeFirewall(t, "ufw", "Rule added")
+	if _, err := configureFirewall(8765, false, false); err != nil {
+		t.Fatal(err)
+	}
+	original := firewallCommand
+	firewallCommand = func(name string, args ...string) (string, error) {
+		if len(args) > 0 && args[0] == "delete" {
+			return "", errors.New("simulated deletion failure")
+		}
+		return original(name, args...)
+	}
+	if err := removeOwnedFirewallRules(); err == nil {
+		t.Fatal("deletion failure was ignored")
+	}
+	manifest, _ := readFirewallManifest()
+	if len(manifest.Rules) != 2 {
+		t.Fatalf("surviving rules were forgotten: %+v", manifest.Rules)
+	}
+}
+
+func TestPartialFirewalldFailureKeepsRuntimeOwnership(t *testing.T) {
+	fakeFirewall(t, "firewalld", "success")
+	original := firewallCommand
+	firewallCommand = func(name string, args ...string) (string, error) {
+		joined := strings.Join(args, " ")
+		if strings.HasPrefix(joined, "--permanent") && strings.Contains(joined, "--add-rich-rule") {
+			return "", errors.New("simulated permanent failure")
+		}
+		return original(name, args...)
+	}
+	if _, err := configureFirewall(8765, false, false); err == nil {
+		t.Fatal("permanent rule failure was ignored")
+	}
+	manifest, _ := readFirewallManifest()
+	if len(manifest.Rules) != 1 {
+		t.Fatalf("the partially added runtime rule was forgotten: %+v", manifest.Rules)
+	}
+	for _, rule := range manifest.Rules {
+		if !rule.Runtime || rule.Permanent {
+			t.Fatalf("incorrect partial ownership: %+v", rule)
+		}
 	}
 }
 

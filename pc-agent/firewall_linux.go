@@ -150,20 +150,28 @@ func removeOwnedFirewallRules() error {
 		return err
 	}
 	var failures []error
+	remaining := make([]firewallRule, 0, len(manifest.Rules))
 	for i := len(manifest.Rules) - 1; i >= 0; i-- {
 		rule := manifest.Rules[i]
 		if rule.Runtime {
 			if _, err := runFirewallRule(rule, true, false); err != nil {
 				failures = append(failures, err)
+			} else {
+				rule.Runtime = false
 			}
 		}
 		if rule.Permanent {
 			if _, err := runFirewallRule(rule, true, true); err != nil {
 				failures = append(failures, err)
+			} else {
+				rule.Permanent = false
 			}
 		}
+		if rule.Runtime || rule.Permanent {
+			remaining = append([]firewallRule{rule}, remaining...)
+		}
 	}
-	manifest.Rules = nil
+	manifest.Rules = remaining
 	if saveErr := writeFirewallManifest(manifest); saveErr != nil {
 		failures = append(failures, saveErr)
 	}
@@ -204,6 +212,10 @@ func configureFirewall(port int, noFirewall, enableFirewall bool) (string, error
 	}
 	if noFirewall {
 		if err := removeOwnedFirewallRules(); err != nil {
+			return "", err
+		}
+		manifest, err = readFirewallManifest()
+		if err != nil {
 			return "", err
 		}
 		manifest.Disabled = true
@@ -251,6 +263,9 @@ func configureFirewall(port int, noFirewall, enableFirewall bool) (string, error
 			return "", fmt.Errorf("add firewall rule for %s: %w", prefix.Prefix, ruleErr)
 		}
 		rule.Runtime = !alreadyPresent(output)
+		if rule.Runtime {
+			manifest.Rules = append(manifest.Rules, rule)
+		}
 		if backend == "firewalld" {
 			output, ruleErr = runFirewallRule(rule, false, true)
 			if ruleErr != nil {
@@ -258,9 +273,13 @@ func configureFirewall(port int, noFirewall, enableFirewall bool) (string, error
 				return "", fmt.Errorf("persist firewall rule for %s: %w", prefix.Prefix, ruleErr)
 			}
 			rule.Permanent = !alreadyPresent(output)
-		}
-		if rule.Runtime || rule.Permanent {
-			manifest.Rules = append(manifest.Rules, rule)
+			if rule.Permanent {
+				if rule.Runtime {
+					manifest.Rules[len(manifest.Rules)-1].Permanent = true
+				} else {
+					manifest.Rules = append(manifest.Rules, rule)
+				}
+			}
 		}
 	}
 	if err := writeFirewallManifest(manifest); err != nil {

@@ -21,8 +21,10 @@ type commandWindowState struct {
 }
 
 type commandLimiter struct {
-	mu      sync.Mutex
-	sources map[string]commandWindowState
+	mu       sync.Mutex
+	sources  map[string]commandWindowState
+	relay    commandWindowState
+	relaySet bool
 }
 
 func newCommandLimiter() *commandLimiter {
@@ -32,6 +34,18 @@ func newCommandLimiter() *commandLimiter {
 func (l *commandLimiter) allow(source string, now time.Time, limit int) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if source == "relay" {
+		if !l.relaySet || now.Sub(l.relay.started) >= commandWindow {
+			l.relay = commandWindowState{started: now, count: 1}
+			l.relaySet = true
+			return true
+		}
+		if l.relay.count >= limit {
+			return false
+		}
+		l.relay.count++
+		return true
+	}
 	for key, state := range l.sources {
 		if now.Sub(state.started) >= commandWindow {
 			delete(l.sources, key)
