@@ -44,7 +44,7 @@ Lost a phone or want to start fresh? Open **SilentPower - Reset Pairing**. It un
 
 Download and extract `SilentPowerLinux-amd64.tar.gz`, open a terminal in the extracted folder, and run `sudo ./install.sh`. Scan the terminal QR code. Supported target: Intel/AMD 64-bit Ubuntu, Debian, Fedora and Linux Mint with systemd (not ARM). The archive includes installation/removal scripts, the service unit and detailed instructions; see [Linux instructions](pc-agent/linux/README.md).
 
-Linux power actions use systemd; Lock uses logind's lock-sessions signal and requires a supporting desktop such as GNOME/KDE. Wake and suspend depend on hardware/firmware support. A firewall may need a rule allowing TCP 8765 from your trusted local subnet; no automatic firewall changes or internet port forwarding are made. The outbound relay works without opening an incoming port.
+Linux power actions use systemd; Lock uses logind's lock-sessions signal and requires a supporting desktop such as GNOME/KDE. Wake and suspend depend on hardware/firmware support. The installer automatically scopes active UFW/firewalld access to connected local subnets, with `--no-firewall` as an administrator opt-out. No internet port forwarding is made; the outbound relay works without opening an incoming port.
 
 Pair again with `sudo /usr/local/lib/silentpower/SilentPowerAgent --pair`; revoke every pairing with `--reset-pairing`. Re-running the installer updates the service without changing pairings. `sudo ./uninstall.sh` removes the service but retains root-only configuration in `/var/lib/silentpower/config.json`.
 
@@ -74,15 +74,21 @@ Android native controls need a real-device check after installing a new APK, par
  Cloudflare Worker relay  ◄── outbound WebSocket ──  Windows service
 ```
 
-Every command carries a per-PC secret token shared only through the QR code.
+Every power command carries HMAC-SHA256 proof from a fresh per-PC command key, a short validity window and a unique nonce. The same envelope is reused for LAN-to-relay fallback, and the agent durably rejects duplicate nonces. The relay holds only the routing token, never the command key. Local sources are limited to 12 commands per minute and relay rooms to 30; oversized requests and WebSocket messages are rejected.
+
+### Signed-command security update
+
+Deploy the updated relay first, preserving its Durable Object binding and storage. Then update each PC by running the new Windows installer or Linux `sudo ./install.sh` **over the current installation—do not uninstall or reset pairing**. The existing PC ID, saved pairing, settings, Quick Settings tiles and widgets remain in place.
+
+The updated agent generates a fresh command key that the relay has never possessed. After installing the new APK or opening the updated web remote, follow its **Security update needed** prompt and scan the PC's new QR once. This updates the existing pairing in place; it does not create a duplicate PC or change tile/widget assignments. Old apps cannot send power commands to the updated agent. Wake-on-LAN is unaffected.
 
 ### Relay registration security
 
-New installations and **Reset Pairing** generate a PC ID derived from the secret pairing token. The relay verifies that fingerprint before registering a new PC, so knowing only its ID cannot claim its connection. Already-registered PCs keep their existing IDs and tokens when upgrading; saved phone/browser pairings remain valid.
+New installations and **Reset Pairing** generate a PC ID derived from the secret relay token. The relay verifies that fingerprint before registering a new PC, so knowing only its ID cannot claim its connection. Already-registered PCs keep their existing IDs and tokens when upgrading; the one-time QR security upgrade adds the independent command key without replacing them.
 
 Deploy the updated relay **before** distributing the updated Windows installer. Old installers cannot register an unclaimed room on the hardened relay: install the updated agent and use **Reset Pairing**, then scan the new QR code. An existing registered room continues working without a reset. Keep the relay's existing Durable Object storage and binding when deploying.
 
-This protects first registration, not a stolen pairing token or a compromised relay. Keep QR codes and pairing links private.
+First-registration binding protects the relay room, while signed commands prevent the relay from manufacturing power actions. A stolen QR still authorises commands, so keep QR codes and pairing links private and use Reset Pairing if one leaks.
 
 ## Repository layout
 
@@ -137,7 +143,7 @@ Release a new Windows installer, Linux archive and Android APK together: publish
 
 Publishing the website is separate and does not trigger GitHub builds. A release points at a specific commit: use a new tag on the latest code to release changes. Pushes to `main` upload Actions artifacts only; manual runs against a `v*` tag attach release assets.
 
-Linux assets are `SilentPowerLinux-amd64.tar.gz` and `SilentPowerLinux-amd64.sha256`; verify with `sha256sum -c SilentPowerLinux-amd64.sha256`. No Go runtime or C library dependency is required. Linux and Windows share LAN/relay authentication and QR pairing. Linux QR codes now include the OS; existing Windows pairings continue to display Windows without re-pairing. The next APK includes Linux icons/labels; older APKs can control Linux but display the Windows icon.
+Linux assets are `SilentPowerLinux-amd64.tar.gz` and `SilentPowerLinux-amd64.sha256`; verify with `sha256sum -c SilentPowerLinux-amd64.sha256`. No Go runtime or C library dependency is required. Linux and Windows share signed LAN/relay authentication and QR pairing. QR codes include the OS and command key; pre-Linux pairings retain their Windows icon until their next QR scan.
 
 On Android, allow installation from your browser when prompted, then open `SilentPowerRemote.apk`.
 

@@ -22,6 +22,7 @@ const (
 	defaultPort     = 8765
 	configDir       = "/var/lib/silentpower"
 	configFile      = configDir + "/config.json"
+	replayFile      = configDir + "/replay.json"
 	installedBinary = "/usr/local/lib/silentpower/SilentPowerAgent"
 	unitFile        = "/etc/systemd/system/silentpower.service"
 )
@@ -31,6 +32,8 @@ var serviceFiles embed.FS
 
 func main() {
 	install := flag.Bool("install", false, "install and start the systemd service (sudo required)")
+	noFirewall := flag.Bool("no-firewall", false, "do not manage UFW/firewalld rules (saved for future upgrades)")
+	enableFirewall := flag.Bool("firewall", false, "re-enable automatic firewall management after --no-firewall")
 	uninstall := flag.Bool("uninstall", false, "remove the service, retaining pairing (sudo required)")
 	pair := flag.Bool("pair", false, "print a pairing QR code (sudo required)")
 	reset := flag.Bool("reset-pairing", false, "rotate pairing and restart the service (sudo required)")
@@ -42,7 +45,7 @@ func main() {
 	}
 	switch {
 	case *install:
-		exitOn(installService())
+		exitOn(installService(*noFirewall, *enableFirewall))
 	case *uninstall:
 		exitOn(removeService())
 	case *pair:
@@ -52,13 +55,15 @@ func main() {
 	default:
 		cfg, err := loadOrCreateConfig()
 		exitOn(err)
+		verifier, err := newCommandVerifier(cfg, executeAction, replayFile)
+		exitOn(err)
 		stop := make(chan struct{})
 		signals := make(chan os.Signal, 1)
 		signal.Notify(signals, syscall.SIGTERM, syscall.SIGINT)
 		defer signal.Stop(signals)
 		go func() { <-signals; close(stop) }()
-		go runRelay(cfg, stop)
-		exitOn(serve(cfg, stop))
+		go runRelay(cfg, stop, verifier)
+		exitOn(serve(cfg, stop, verifier))
 	}
 }
 
@@ -70,7 +75,7 @@ func systemctl(args ...string) error {
 	return nil
 }
 
-func installService() error {
+func installService(noFirewall, enableFirewall bool) error {
 	if _, err := os.Stat("/run/systemd/system"); err != nil {
 		return errors.New("SilentPower requires a running systemd system")
 	}
@@ -91,7 +96,8 @@ func installService() error {
 	if err != nil {
 		return err
 	}
-	if _, err := loadOrCreateConfig(); err != nil {
+	cfg, err := loadOrCreateConfig()
+	if err != nil {
 		return err
 	}
 	if err := os.MkdirAll(filepath.Dir(installedBinary), 0o755); err != nil {
@@ -116,26 +122,34 @@ func installService() error {
 	if err := systemctl("restart", "silentpower.service"); err != nil {
 		return err
 	}
+	firewallMessage, err := configureFirewall(cfg.Port, noFirewall, enableFirewall)
+	if err != nil {
+		return err
+	}
 	fmt.Println("SilentPower installed. Pair with: sudo " + installedBinary + " --pair")
-	fmt.Println("If your firewall blocks LAN access, allow TCP port 8765 from your trusted local subnet only. The relay needs outbound HTTPS.")
+	fmt.Println(firewallMessage + " The relay needs outbound HTTPS only.")
 	return nil
 }
 
 func removeService() error {
+	var failures []error
 	if err := systemctl("disable", "--now", "silentpower.service"); err != nil {
-		return err
+		failures = append(failures, err)
 	}
 	if err := os.Remove(unitFile); err != nil && !os.IsNotExist(err) {
-		return err
+		failures = append(failures, err)
 	}
 	if err := systemctl("daemon-reload"); err != nil {
-		return err
+		failures = append(failures, err)
 	}
 	if err := os.Remove(installedBinary); err != nil && !os.IsNotExist(err) {
-		return err
+		failures = append(failures, err)
+	}
+	if err := removeOwnedFirewallRules(); err != nil {
+		failures = append(failures, err)
 	}
 	fmt.Println("Service removed. Pairing kept in " + configDir + "; delete that directory to erase it.")
-	return nil
+	return errors.Join(failures...)
 }
 
 func resetPairing() error {
@@ -147,7 +161,7 @@ func resetPairing() error {
 	if err := json.Unmarshal(b, &cfg); err != nil {
 		return err
 	}
-	cfg.ID, cfg.Token = "", ""
+	cfg.ID, cfg.Token, cfg.CommandKey = "", "", ""
 	b, err = json.MarshalIndent(cfg, "", "  ")
 	if err != nil {
 		return err
@@ -156,6 +170,9 @@ func resetPairing() error {
 		return err
 	}
 	if _, err := loadOrCreateConfig(); err != nil {
+		return err
+	}
+	if err := os.Remove(replayFile); err != nil && !os.IsNotExist(err) {
 		return err
 	}
 	if err := systemctl("restart", "silentpower.service"); err != nil {

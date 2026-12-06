@@ -11,14 +11,19 @@ describe("pairing params", () => {
     expect(pcFromParams(new URLSearchParams("id=a&token=t&ip=1.2.3.4"))?.port).toBe(8765);
     expect(pcFromParams(new URLSearchParams("id=a&ip=1.2.3.4"))).toBeNull();
   });
-  it("reads a scanned pairing URL", () => {
-    expect(pcFromQrText("https://x.app/?id=a&token=t&ip=10.0.0.2")?.ip).toBe("10.0.0.2");
+  it("reads a scanned pairing URL and its fragment-only command key", () => {
+    const key = "00".repeat(32);
+    const pc = pcFromQrText(`https://x.app/?id=a&token=t&ip=10.0.0.2#commandKey=${key}`);
+    expect(pc?.ip).toBe("10.0.0.2");
+    expect(pc?.commandKey).toBe(key);
+    expect(pcFromQrText(`https://x.app/?id=a&token=t&ip=10.0.0.2#commandKey=bad`)).toBeNull();
   });
-  it("re-pairing the same id replaces the old entry", () => {
+  it("upgrades the same id in place and never downgrades its command key", () => {
     const a = pcFromParams(new URLSearchParams("id=a&token=t1&ip=1.1.1.1"));
     if (!a) throw new Error("Pairing should be valid");
-    const b = { ...a, token: "t2" };
-    expect(upsertPC([a], b)).toEqual([b]);
+    const upgraded = { ...a, commandKey: "11".repeat(32) };
+    expect(upsertPC([a], upgraded)).toEqual([upgraded]);
+    expect(upsertPC([upgraded], a)[0]?.commandKey).toBe(upgraded.commandKey);
   });
   it("preserves Linux from a URL and JSON QR payload", () => {
     expect(pcFromQrText("https://x.app/app/?id=linux&token=t&ip=10.0.0.2&os=linux")?.os).toBe("linux");

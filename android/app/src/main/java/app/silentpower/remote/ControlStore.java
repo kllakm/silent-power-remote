@@ -69,7 +69,10 @@ public final class ControlStore {
             JSONObject pc = devices.getJSONObject(i);
             if (pc.optString("id").isEmpty() || pc.optString("token").isEmpty() || pc.optString("token").contains("\n") || pc.optString("token").contains("\r")) continue;
             if (!ControlRules.validIp(pc.optString("ip")) || pc.optInt("port") < 1 || pc.optInt("port") > 65535) continue;
-            validated.put(pc);
+            // Keep legacy pairings for Wake, but never retain malformed signing keys.
+            JSONObject stored = new JSONObject(pc.toString());
+            if (!ControlSigning.validKey(stored.optString("commandKey", null))) stored.remove("commandKey");
+            validated.put(stored);
         }
         snapshot.put("pcs", validated).put("confirmPower", confirm).put("theme", theme).put("relayUrl", relay).put("relayEnabled", relayEnabled);
         JSONObject tiles = group(snapshot, "tiles");

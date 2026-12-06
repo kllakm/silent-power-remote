@@ -1,12 +1,14 @@
 import { RELAY_URL } from "@/config/links";
 import { loadSettings } from "@/lib/settings";
 import { isNative } from "@/lib/platform";
+import { createSignedCommand, PC_UPDATE_MESSAGE, validCommandKey } from "@/lib/command-auth";
 
 export interface PairedPC {
   os?: "windows" | "linux";
   id: string;
   name: string;
   token: string;
+  commandKey?: string;
   ip: string;
   port: number;
   mac: string;
@@ -38,7 +40,9 @@ export function upsertPC(list: PairedPC[], pc: PairedPC): PairedPC[] {
   const i = list.findIndex((p) => p.id === pc.id);
   if (i === -1) return [...list, pc];
   const next = [...list];
-  next[i] = pc;
+  const previous = next[i];
+  // Scanning an older QR must not silently downgrade an upgraded pairing.
+  next[i] = { ...pc, ...(pc.commandKey ? {} : previous?.commandKey ? { commandKey: previous.commandKey } : {}) };
   return next;
 }
 
@@ -47,11 +51,14 @@ export function hasPairingParams(params: URLSearchParams): boolean {
 }
 
 /** Build a PC from URL params; returns null when id, token or ip is missing. */
-export function pcFromParams(params: URLSearchParams): PairedPC | null {
+export function pcFromParams(params: URLSearchParams, fragment?: URLSearchParams): PairedPC | null {
   const id = params.get("id")?.trim();
   const token = params.get("token")?.trim();
   const ip = params.get("ip")?.trim();
   if (!id || !token || !ip) return null;
+  const rawKey = fragment?.get("commandKey") ?? params.get("commandKey");
+  const commandKey = rawKey?.trim() || undefined;
+  if (commandKey !== undefined && !validCommandKey(commandKey)) return null;
   const port = Number(params.get("port"));
   return {
     id,
@@ -61,6 +68,7 @@ export function pcFromParams(params: URLSearchParams): PairedPC | null {
     mac: normalizeMac(params.get("mac") ?? ""),
     name: params.get("name")?.trim() || ip,
     os: params.get("os") === "linux" ? "linux" : "windows",
+    ...(commandKey ? { commandKey } : {}),
   };
 }
 
@@ -78,7 +86,8 @@ export function pcFromQrText(text: string): PairedPC | null {
     }
   }
   try {
-    return pcFromParams(new URL(t).searchParams);
+    const url = new URL(t);
+    return pcFromParams(url.searchParams, new URLSearchParams(url.hash.replace(/^#/, "")));
   } catch {
     return pcFromParams(new URLSearchParams(t.replace(/^\?/, "")));
   }
@@ -140,19 +149,24 @@ export async function ping(pc: PairedPC): Promise<PingResult> {
   return { online: false, mode: "offline" };
 }
 
-/** Sends a power action over the LAN, falling back to the cloud relay. Returns the path used. */
+/** Sends one signed command over LAN, reusing that exact envelope for relay fallback. */
 export async function sendPower(pc: PairedPC, action: PowerAction): Promise<"lan" | "cloud"> {
+  const command = await createSignedCommand(pc, action);
+  const body = JSON.stringify(command);
   let lanRes: Response | null = null;
   try {
-    lanRes = await fetchWithTimeout(`${base(pc)}/power?action=${action}`, {
+    lanRes = await fetchWithTimeout(`${base(pc)}/v2/power`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${pc.token}` },
+      headers: { "Content-Type": "application/json" },
+      body,
     });
   } catch {
     lanRes = null; // unreachable or blocked: use relay
   }
   if (lanRes) {
-    if (lanRes.status === 401) throw new Error("The PC rejected the pairing token. Pair it again.");
+    if (lanRes.status === 404 || lanRes.status === 410) throw new Error(PC_UPDATE_MESSAGE);
+    if (lanRes.status === 401) throw new Error("The PC rejected the security signature. Scan its newest QR code.");
+    if (lanRes.status === 429) throw new Error("Too many commands. Wait a moment and try again.");
     if (!lanRes.ok) throw new Error(`The PC answered with an error (${lanRes.status}).`);
     return "lan";
   }
@@ -162,19 +176,21 @@ export async function sendPower(pc: PairedPC, action: PowerAction): Promise<"lan
   let res: Response;
   try {
     res = await fetchWithTimeout(
-      `${relay()}/power`,
+      `${relay()}/v2/power`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ deviceId: pc.id, token: pc.token, action }),
+        body: JSON.stringify({ deviceId: pc.id, token: pc.token, command }),
       },
       8000,
     );
   } catch {
     throw new Error(`Couldn't reach ${pc.name} on your local network or through the cloud.`);
   }
+  if (res.status === 409) throw new Error(PC_UPDATE_MESSAGE);
   if (res.status === 401) throw new Error("The PC rejected the pairing token. Pair it again.");
   if (res.status === 404) throw new Error(`${pc.name} is offline.`);
+  if (res.status === 429) throw new Error("Too many commands. Wait a moment and try again.");
   if (!res.ok) throw new Error(`The cloud relay answered with an error (${res.status}).`);
   return "cloud";
 }

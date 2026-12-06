@@ -15,7 +15,7 @@ vi.mock("@capacitor/core", () => ({
   registerPlugin: () => ({}),
 }));
 
-const pc: PairedPC = { id: "test-device", name: "Test PC", ip: "192.168.1.20", port: 8765, token: "fictional-test-token", mac: "AA:BB:CC:DD:EE:FF" };
+const pc: PairedPC = { id: "test-device", name: "Test PC", ip: "192.168.1.20", port: 8765, token: "fictional-test-token", commandKey: "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f", mac: "AA:BB:CC:DD:EE:FF" };
 const request = vi.fn<typeof fetch>();
 
 describe("relay preference across status and commands", () => {
@@ -26,6 +26,13 @@ describe("relay preference across status and commands", () => {
     vi.stubGlobal("fetch", request);
   });
   afterEach(() => { vi.unstubAllGlobals(); });
+
+  it("requires an upgraded pairing before sending any power request", async () => {
+    const legacy = { ...pc };
+    delete legacy.commandKey;
+    await expect(sendPower(legacy, "sleep")).rejects.toThrow("scan its new QR code");
+    expect(request).not.toHaveBeenCalled();
+  });
 
   it("never requests relay status when local-only mode cannot reach the PC", async () => {
     saveSettings({ ...DEFAULT_SETTINGS, relayEnabled: false });
@@ -40,7 +47,7 @@ describe("relay preference across status and commands", () => {
     request.mockRejectedValue(new Error("LAN unreachable"));
     await expect(sendPower(pc, "sleep")).rejects.toThrow("Relay fallback is turned off");
     expect(request).toHaveBeenCalledTimes(1);
-    expect(request.mock.calls[0]?.[0]).toBe("http://192.168.1.20:8765/power?action=sleep");
+    expect(request.mock.calls[0]?.[0]).toBe("http://192.168.1.20:8765/v2/power");
   });
 
   it("keeps local status and power controls working with the relay disabled", async () => {
@@ -59,13 +66,16 @@ describe("relay preference across status and commands", () => {
     expect(request.mock.calls[1]?.[0]).toBe(`${RELAY_URL}/status?id=test-device`);
   });
 
-  it("restores relay commands when the setting is turned back on", async () => {
+  it("restores relay commands when the setting is turned back on and reuses the signed envelope", async () => {
     saveSettings({ ...DEFAULT_SETTINGS, relayEnabled: false });
     saveSettings({ ...DEFAULT_SETTINGS, relayEnabled: true });
     request.mockRejectedValueOnce(new Error("LAN unreachable"))
       .mockResolvedValueOnce(new Response(null, { status: 200 }));
     expect(await sendPower(pc, "sleep")).toBe("cloud");
-    expect(request.mock.calls[1]?.[0]).toBe(`${RELAY_URL}/power`);
+    expect(request.mock.calls[1]?.[0]).toBe(`${RELAY_URL}/v2/power`);
+    const lanBody = JSON.parse(String(request.mock.calls[0]?.[1]?.body)) as Record<string, unknown>;
+    const relayBody = JSON.parse(String(request.mock.calls[1]?.[1]?.body)) as { command: Record<string, unknown> };
+    expect(relayBody.command).toEqual(lanBody);
   });
 
   it("rechecks the preference after a LAN attempt still in progress", async () => {
@@ -92,6 +102,6 @@ describe("relay preference across status and commands", () => {
     request.mockRejectedValueOnce(new Error("LAN unreachable"))
       .mockResolvedValueOnce(new Response(null, { status: 200 }));
     expect(await sendPower(pc, "sleep")).toBe("cloud");
-    expect(request.mock.calls[1]?.[0]).toBe(`${RELAY_URL}/power`);
+    expect(request.mock.calls[1]?.[0]).toBe(`${RELAY_URL}/v2/power`);
   });
 });

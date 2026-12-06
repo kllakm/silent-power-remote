@@ -9,5 +9,5 @@ if [ "$(id -u)" != "0" ]; then
   echo "Run: sudo ./install.sh" >&2
   exit 1
 fi
-./SilentPowerAgent --install
+./SilentPowerAgent --install "$@"
 /usr/local/lib/silentpower/SilentPowerAgent --pair

@@ -33,9 +33,9 @@ Name: "{autoprograms}\SilentPower - Pair a Phone"; Filename: "{app}\SilentPowerA
 Name: "{autoprograms}\SilentPower - Reset Pairing"; Filename: "{app}\SilentPowerAgent.exe"; Parameters: "--reset-pairing"; IconFilename: "{app}\ResetPairing.ico"; Comment: "Unpair every phone and browser, then show a new QR code"
 
 [Run]
-; Open TCP 8765 on private networks
+; Allow TCP 8765 only from local subnets on private/domain networks, and only to this executable
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""SilentPower Agent"""; Flags: runhidden waituntilterminated
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""SilentPower Agent"" dir=in action=allow protocol=TCP localport=8765 profile=private,domain"; Flags: runhidden waituntilterminated
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""SilentPower Agent"" dir=in action=allow protocol=TCP localport=8765 remoteip=localsubnet profile=private,domain program=""{app}\SilentPowerAgent.exe"" enable=yes edge=no"; Flags: runhidden waituntilterminated
 ; Enable Wake on Magic Packet on every physical adapter that supports it
 Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""Get-NetAdapter -Physical | ForEach-Object {{ Set-NetAdapterAdvancedProperty -Name $_.Name -DisplayName 'Wake on Magic Packet' -DisplayValue 'Enabled' -ErrorAction SilentlyContinue; Enable-NetAdapterPowerManagement -Name $_.Name -WakeOnMagicPacket -ErrorAction SilentlyContinue; powercfg /deviceenablewake $_.InterfaceDescription 2>$null }"""; Flags: runhidden waituntilterminated
 ; Install and start the service

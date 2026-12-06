@@ -22,32 +22,43 @@ public final class ControlCommand {
             wake(pc);
             return "Wake signal sent to " + pc.optString("name");
         }
+        String commandKey = pc.optString("commandKey", null);
+        if (!ControlSigning.validKey(commandKey)) throw new IOException(ControlSigning.UPDATE_MESSAGE);
+        byte[] nonceBytes = new byte[16];
+        new java.security.SecureRandom().nextBytes(nonceBytes);
+        String nonce = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(nonceBytes);
+        long ts = System.currentTimeMillis() / 1000L;
+        String deviceId = pc.optString("id");
+        JSONObject envelope = new JSONObject().put("v", 2).put("deviceId", deviceId)
+            .put("action", action).put("ts", ts).put("nonce", nonce)
+            .put("sig", ControlSigning.sign(commandKey, deviceId, action, ts, nonce));
         String ip = pc.optString("ip");
         int port = pc.optInt("port");
         if (!ControlRules.validIp(ip) || port < 1 || port > 65535) throw new IllegalArgumentException("Pair this PC again to update its address.");
         Integer response = null;
-        try { response = post(new URL("http://" + ip + ":" + port + "/power?action=" + action), pc.optString("token"), null, ControlRules.LAN_TIMEOUT_MS); }
+        try { response = post(new URL("http://" + ip + ":" + port + "/v2/power"), envelope.toString(), ControlRules.LAN_TIMEOUT_MS); }
         catch (IOException ignored) { /* transport failure only: fall back */ }
         if (response != null) {
             check(response, false);
             return ControlRules.label(action) + " sent to " + pc.optString("name");
         }
         ControlRules.requireRelayEnabled(snapshot.optBoolean("relayEnabled", true));
-        URL relay = new URL(snapshot.optString("relayUrl").replaceAll("/+$", "") + "/power");
+        URL relay = new URL(snapshot.optString("relayUrl").replaceAll("/+$", "") + "/v2/power");
         if (!"https".equals(relay.getProtocol()) || relay.getUserInfo() != null) throw new IllegalArgumentException("Open SilentPower to update the relay address.");
-        JSONObject body = new JSONObject().put("deviceId", pc.optString("id")).put("token", pc.optString("token")).put("action", action);
-        try { check(post(relay, null, body.toString(), ControlRules.RELAY_TIMEOUT_MS), true); }
+        JSONObject body = new JSONObject().put("deviceId", pc.optString("id")).put("token", pc.optString("token")).put("command", envelope);
+        int relayStatus;
+        try { relayStatus = post(relay, body.toString(), ControlRules.RELAY_TIMEOUT_MS); }
         catch (IOException error) { throw new IOException("Couldn't reach " + pc.optString("name") + ".", error); }
+        check(relayStatus, true);
         return ControlRules.label(action) + " sent to " + pc.optString("name") + " via Cloud";
     }
-    private static int post(URL url, String token, String body, int timeout) throws IOException {
+    private static int post(URL url, String body, int timeout) throws IOException {
         HttpURLConnection connection = (HttpURLConnection) url.openConnection();
         connection.setInstanceFollowRedirects(false);
         connection.setConnectTimeout(timeout);
         connection.setReadTimeout(timeout);
         connection.setRequestMethod("POST");
         connection.setUseCaches(false);
-        if (token != null) connection.setRequestProperty("Authorization", "Bearer " + token);
         ScheduledFuture<?> deadline = TIMEOUTS.schedule(connection::disconnect, timeout, TimeUnit.MILLISECONDS);
         try {
             if (body != null) {
@@ -61,6 +72,8 @@ public final class ControlCommand {
         } finally { deadline.cancel(false); connection.disconnect(); }
     }
     private static void check(int status, boolean cloud) throws IOException {
+        if (status == 409) throw new IOException(ControlSigning.UPDATE_MESSAGE);
+        if (status == 404 && !cloud) throw new IOException(ControlSigning.UPDATE_MESSAGE);
         if (status == 401) throw new IOException("Pairing was rejected. Pair the PC again.");
         if (status == 404 && cloud) throw new IOException("The PC is offline.");
         if (status < 200 || status >= 300) throw new IOException("The " + (cloud ? "relay" : "PC") + " returned an error (" + status + ").");

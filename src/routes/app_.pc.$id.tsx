@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Copy, MoreVertical, Pencil, Trash2 } from "lucide-react";
+import { Copy, MoreVertical, Pencil, ShieldAlert, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,6 +36,7 @@ import { useStatuses } from "@/components/remote/use-statuses";
 import { useRemoteSettings } from "@/components/remote/use-settings";
 import { loadPCs, savePCs, type PairedPC, type PowerAction } from "@/lib/pcs";
 import { formatLastSeen, needsConfirm, type QuickAction } from "@/lib/settings";
+import { validCommandKey } from "@/lib/command-auth";
 
 export const Route = createFileRoute("/app_/pc/$id")({
   head: () => ({
@@ -161,6 +162,25 @@ function PCDetail() {
           </div>
           <StatusPill conn={conn} />
         </div>
+
+        {!validCommandKey(pc.commandKey) && (
+          <section className="mt-4 rounded-2xl border border-border bg-card p-4">
+            <div className="flex items-center gap-2">
+              <ShieldAlert className="size-5 text-muted-foreground" />
+              <h2 className="text-sm font-semibold">Security update needed</h2>
+            </div>
+            <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-6 text-muted-foreground">
+              <li>Install the latest SilentPower agent on this PC over the current version. Do not uninstall or reset pairing.</li>
+              <li>On the PC, choose Pair a Phone, then scan its new QR code here.</li>
+            </ol>
+            <p className="mt-3 text-xs leading-5 text-muted-foreground">
+              This keeps the same PC, settings, Quick Settings tiles and widgets. The fresh key prevents the relay from creating commands.
+            </p>
+            <Button asChild className="mt-4 w-full rounded-xl">
+              <Link to="/app" search={{ scan: true }}>Scan upgrade QR</Link>
+            </Button>
+          </section>
+        )}
 
         <Section title="Controls">
           <div className="p-3">

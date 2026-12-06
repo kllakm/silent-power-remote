@@ -2,7 +2,6 @@
 package main
 
 import (
-	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -30,13 +29,14 @@ var webAppURL = "https://silentpower.kumalabs.cc/app"
 var defaultRelay = "https://relay.kllakm.workers.dev"
 
 type Config struct {
-	ID       string `json:"id"`
-	Name     string `json:"name"`
-	Token    string `json:"token"`
-	Port     int    `json:"port"`
-	MAC      string `json:"mac"`
-	IP       string `json:"ip"`
-	RelayURL string `json:"relay_url"`
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	Token      string `json:"token"`
+	CommandKey string `json:"command_key"`
+	Port       int    `json:"port"`
+	MAC        string `json:"mac"`
+	IP         string `json:"ip"`
+	RelayURL   string `json:"relay_url"`
 }
 
 var elog interface {
@@ -71,6 +71,16 @@ func loadOrCreateConfig() (*Config, error) {
 		}
 		cfg.ID, cfg.Token = id, token
 		changed = true
+	}
+	if cfg.CommandKey == "" {
+		key, err := newCommandKey()
+		if err != nil {
+			return nil, fmt.Errorf("generate command key: %w", err)
+		}
+		cfg.CommandKey = key
+		changed = true
+	} else if !validCommandKey(cfg.CommandKey) {
+		return nil, errors.New("invalid command_key in config; restore the config or use --reset-pairing")
 	}
 	if cfg.Port == 0 {
 		cfg.Port = defaultPort
@@ -130,38 +140,20 @@ func primaryInterface() (string, string) {
 
 // ---------- HTTP API ----------
 
-func apiHandler(cfg *Config, execute func(string) error) http.Handler {
-	mux := http.NewServeMux()
-	mux.HandleFunc("/ping", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, map[string]any{"ok": true, "id": cfg.ID, "name": cfg.Name, "mac": cfg.MAC})
-	})
-	mux.HandleFunc("/power", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-			return
-		}
-		auth := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-		if subtle.ConstantTimeCompare([]byte(auth), []byte(cfg.Token)) != 1 {
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
-			return
-		}
-		action := r.URL.Query().Get("action")
-		if !validAction(action) {
-			http.Error(w, "unknown action", http.StatusBadRequest)
-			return
-		}
-		if err := execute(action); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-		writeJSON(w, map[string]any{"ok": true, "action": action})
-	})
-
-	return cors(mux)
+func apiHandler(verifier *commandVerifier) http.Handler {
+	return verifier.httpHandler()
 }
 
-func serve(cfg *Config, stop <-chan struct{}) error {
-	srv := &http.Server{Addr: fmt.Sprintf(":%d", cfg.Port), Handler: apiHandler(cfg, executeAction), ReadHeaderTimeout: 5 * time.Second}
+func serve(cfg *Config, stop <-chan struct{}, verifier *commandVerifier) error {
+	srv := &http.Server{
+		Addr:              fmt.Sprintf(":%d", cfg.Port),
+		Handler:           apiHandler(verifier),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      10 * time.Second,
+		IdleTimeout:       30 * time.Second,
+		MaxHeaderBytes:    16 << 10,
+	}
 	if stop != nil {
 		go func() { <-stop; _ = srv.Close() }()
 	}
@@ -234,13 +226,14 @@ func relayWSURL(cfg *Config) (string, error) {
 	q := url.Values{}
 	q.Set("id", cfg.ID)
 	q.Set("token", cfg.Token)
+	q.Set("protocol", fmt.Sprint(commandProtocol))
 	u.RawQuery = q.Encode()
 	return u.String(), nil
 }
 
 // runRelay keeps an outbound WebSocket to the relay open, reconnecting with
 // exponential backoff (2s → 30s). Commands arriving on it use executeAction.
-func runRelay(cfg *Config, stop <-chan struct{}) {
+func runRelay(cfg *Config, stop <-chan struct{}, verifier *commandVerifier) {
 	if cfg.RelayURL == "" || strings.Contains(cfg.RelayURL, "YOUR-SUBDOMAIN") {
 		elog.Info(3, "relay disabled: set relay_url in config.json")
 		return
@@ -252,7 +245,7 @@ func runRelay(cfg *Config, stop <-chan struct{}) {
 	}
 	backoff := 2 * time.Second
 	for {
-		connected := relaySession(wsURL, stop)
+		connected := relaySession(wsURL, stop, verifier)
 		if connected {
 			backoff = 2 * time.Second
 		}
@@ -271,7 +264,7 @@ func runRelay(cfg *Config, stop <-chan struct{}) {
 }
 
 // relaySession runs one connection; returns true if it connected at all.
-func relaySession(wsURL string, stop <-chan struct{}) bool {
+func relaySession(wsURL string, stop <-chan struct{}, verifier *commandVerifier) bool {
 	dialer := websocket.Dialer{HandshakeTimeout: 10 * time.Second}
 	conn, _, err := dialer.Dial(wsURL, nil)
 	if err != nil {
@@ -279,6 +272,7 @@ func relaySession(wsURL string, stop <-chan struct{}) bool {
 		return false
 	}
 	defer conn.Close()
+	conn.SetReadLimit(maxCommandMessageLen)
 	elog.Info(3, "relay connected")
 
 	done := make(chan struct{})
@@ -292,14 +286,8 @@ func relaySession(wsURL string, stop <-chan struct{}) bool {
 			if string(data) == "pong" {
 				continue
 			}
-			var msg struct {
-				Action string `json:"action"`
-			}
-			if json.Unmarshal(data, &msg) != nil || !validAction(msg.Action) {
-				continue
-			}
-			if err := executeAction(msg.Action); err != nil {
-				elog.Error(3, "relay "+msg.Action+": "+err.Error())
+			if _, err := verifier.verifyAndExecuteFrom(data, "relay"); err != nil {
+				elog.Error(3, "rejected relay command: "+err.Error())
 			}
 		}
 	}()
@@ -331,7 +319,11 @@ func pairingURL(cfg *Config) string {
 	q.Set("mac", cfg.MAC)
 	q.Set("name", cfg.Name)
 	q.Set("os", agentOS)
-	return strings.TrimRight(webAppURL, "/") + "/?" + q.Encode()
+	// The command key stays in the URL fragment, so it is not sent to the web
+	// host in the initial pairing-page request. The QR scanner still receives it.
+	fragment := url.Values{}
+	fragment.Set("commandKey", cfg.CommandKey)
+	return strings.TrimRight(webAppURL, "/") + "/?" + q.Encode() + "#" + fragment.Encode()
 }
 
 func showPairing() error {

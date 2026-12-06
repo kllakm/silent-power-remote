@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { Coffee, Keyboard, Plus, QrCode, Settings } from "lucide-react";
+import { Coffee, Keyboard, Plus, QrCode, Settings, ShieldAlert } from "lucide-react";
 import { DONATE_URL } from "@/config/links";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -48,14 +48,18 @@ import {
   type PairedPC,
 } from "@/lib/pcs";
 import { needsConfirm, type QuickAction } from "@/lib/settings";
+import { validCommandKey } from "@/lib/command-auth";
 
 type Filter = "all" | "online" | "offline";
 const FILTERS: Filter[] = ["all", "online", "offline"];
 
 export const Route = createFileRoute("/app")({
-  validateSearch: (search: Record<string, unknown>): { filter?: Filter } => {
+  validateSearch: (search: Record<string, unknown>): { filter?: Filter; scan?: boolean } => {
     const f = search["filter"];
-    return f === "online" || f === "offline" ? { filter: f } : {};
+    return {
+      ...(f === "online" || f === "offline" ? { filter: f } : {}),
+      ...(search["scan"] === true || search["scan"] === "1" || search["scan"] === "true" ? { scan: true } : {}),
+    };
   },
   head: () => ({
     meta: [
@@ -74,7 +78,8 @@ export const Route = createFileRoute("/app")({
 });
 
 function Dashboard() {
-  const filter = Route.useSearch().filter ?? "all";
+  const search = Route.useSearch();
+  const filter = search.filter ?? "all";
   const [pcs, setPcs] = useState<PairedPC[]>([]);
   const [scanOpen, setScanOpen] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
@@ -86,22 +91,31 @@ function Dashboard() {
   const { status, lastSeen } = useStatuses(pcs);
 
   const addPC = useCallback((pc: PairedPC) => {
+    const previous = loadPCs().find((saved) => saved.id === pc.id);
     const next = upsertPC(loadPCs(), pc);
     savePCs(next);
     setPcs(next);
-    toast.success(`Paired with ${pc.name}`);
+    toast.success(
+      previous && !validCommandKey(previous.commandKey) && validCommandKey(pc.commandKey)
+        ? `Security update complete for ${pc.name}`
+        : `Paired with ${pc.name}`,
+    );
   }, []);
 
   useEffect(() => {
     setPcs(loadPCs());
     const params = new URLSearchParams(window.location.search);
     if (params.get("id") && params.get("token")) {
-      const pc = pcFromParams(params);
+      const pc = pcFromParams(params, new URLSearchParams(window.location.hash.replace(/^#/, "")));
       if (pc) addPC(pc);
       else toast.error("That pairing link is missing the PC's address.");
       window.history.replaceState(null, "", window.location.pathname);
     }
   }, [addPC]);
+
+  useEffect(() => {
+    if (search.scan) setScanOpen(true);
+  }, [search.scan]);
 
   const donate = async () => {
     try {
@@ -118,6 +132,7 @@ function Dashboard() {
     else void runAction(pc, action, native);
   };
 
+  const securityUpdates = pcs.filter((pc) => !validCommandKey(pc.commandKey));
   const shown = pcs.filter((pc) => {
     if (filter === "all") return true;
     const online = status[pc.id]?.online === true;
@@ -166,6 +181,21 @@ function Dashboard() {
 
       <main className="mx-auto max-w-xl px-4 pb-10">
         <UpdateBanner />
+        {securityUpdates.length > 0 && (
+          <Link
+            to="/app/pc/$id"
+            params={{ id: securityUpdates[0]!.id }}
+            className="mt-4 flex items-start gap-3 rounded-2xl border border-border bg-card p-4"
+          >
+            <ShieldAlert className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+            <span>
+              <span className="block text-sm font-medium">Finish your PC security update</span>
+              <span className="mt-1 block text-xs leading-5 text-muted-foreground">
+                Reinstall over the PC agent, then scan its new QR. Your pairing and shortcuts stay intact.
+              </span>
+            </span>
+          </Link>
+        )}
         {pcs.length > 0 && (
           <nav className="mt-4 flex gap-1.5" aria-label="Filter PCs">
             {FILTERS.map((f) => (
@@ -327,8 +357,13 @@ function ManualPairDialog({
     const get = (k: string) => String(f.get(k) ?? "").trim();
     const ip = get("ip");
     const token = get("token");
+    const commandKey = get("commandKey");
     if (!ip || !token) {
       toast.error("IP address and token are required.");
+      return;
+    }
+    if (commandKey && !validCommandKey(commandKey)) {
+      toast.error("The command key must be 64 hexadecimal characters.");
       return;
     }
     const port = Number(get("port")) || DEFAULT_PORT;
@@ -340,6 +375,7 @@ function ManualPairDialog({
       token,
       mac: normalizeMac(get("mac")),
       os: get("os") === "linux" ? "linux" : "windows",
+      ...(commandKey ? { commandKey } : {}),
     });
   };
   return (
@@ -367,6 +403,7 @@ function ManualPairDialog({
             { n: "ip", l: "IP address", p: "192.168.1.20" },
             { n: "port", l: "Port", p: String(DEFAULT_PORT) },
             { n: "token", l: "Token", p: "" },
+            { n: "commandKey", l: "Command key (command_key in config)", p: "" },
             { n: "mac", l: "MAC address (for Wake)", p: "AA:BB:CC:DD:EE:FF" },
             { n: "id", l: "PC id (optional)", p: "" },
           ].map((x) => (

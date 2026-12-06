@@ -35,6 +35,7 @@ const (
 	defaultPort  = 8765
 	configDir    = `C:\ProgramData\SilentPowerAgent`
 	configFile   = configDir + `\config.json`
+	replayFile   = configDir + `\replay.json`
 	pairHTMLFile = configDir + `\pair.html`
 )
 
@@ -72,8 +73,10 @@ func main() {
 		elog = stdLogger{}
 		cfg, err := loadOrCreateConfig()
 		exitOn(err)
-		go runRelay(cfg, nil)
-		exitOn(serve(cfg, nil))
+		verifier, err := newCommandVerifier(cfg, executeAction, replayFile)
+		exitOn(err)
+		go runRelay(cfg, nil, verifier)
+		exitOn(serve(cfg, nil, verifier))
 	}
 }
 
@@ -88,10 +91,15 @@ func (a *agent) Execute(_ []string, r <-chan svc.ChangeRequest, s chan<- svc.Sta
 		elog.Error(1, "config: "+err.Error())
 		return true, 1
 	}
+	verifier, err := newCommandVerifier(cfg, executeAction, replayFile)
+	if err != nil {
+		elog.Error(1, "command authentication: "+err.Error())
+		return true, 1
+	}
 	stop := make(chan struct{})
-	go runRelay(cfg, stop)
+	go runRelay(cfg, stop, verifier)
 	go func() {
-		if err := serve(cfg, stop); err != nil {
+		if err := serve(cfg, stop, verifier); err != nil {
 			elog.Error(1, "http: "+err.Error())
 		}
 	}()
@@ -256,13 +264,16 @@ func resetPairing() error {
 	if b, err := os.ReadFile(configFile); err == nil {
 		cfg := &Config{}
 		_ = json.Unmarshal(b, cfg)
-		cfg.ID, cfg.Token = "", ""
+		cfg.ID, cfg.Token, cfg.CommandKey = "", "", ""
 		nb, _ := json.MarshalIndent(cfg, "", "  ")
 		if err := os.WriteFile(configFile, nb, 0o600); err != nil {
 			return err
 		}
 	}
 	if _, err := loadOrCreateConfig(); err != nil {
+		return err
+	}
+	if err := os.Remove(replayFile); err != nil && !os.IsNotExist(err) {
 		return err
 	}
 	if err := restartService(); err != nil {

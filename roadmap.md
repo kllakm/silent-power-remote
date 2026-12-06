@@ -29,3 +29,9 @@
 - [x] Verify Linux service packaging, agent APIs, Windows cross-build and remote flows with safe power-command stubs
 - [ ] Real Linux install, desktop lock, suspend and Wake-on-LAN verification — needs a systemd desktop PC and phone
 - [ ] First GitHub release build — needs a new v* release tag on the updated code
+- [x] Narrow Windows firewall access to the local subnet automatically during install/update
+- [x] Configure active Linux firewalls automatically, with an installer opt-out and clean uninstall
+- [x] Require signed, replay-protected commands across Windows, Linux, the relay, web remote and Android native controls while preserving existing pairings
+- [x] Prompt updated Android/web users to reinstall over an older PC agent, then scan one upgrade QR; never uninstall or reset pairing
+- [x] Add bounded per-source command rate limits and oversized-request/connection safeguards without affecting normal taps
+- [x] Verify strict signed-command migration, replay rejection, rate limits, firewall scripts and all platform builds

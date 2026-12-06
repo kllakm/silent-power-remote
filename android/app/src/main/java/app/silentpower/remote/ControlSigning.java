@@ -1,0 +1,38 @@
+package app.silentpower.remote;
+
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.util.Base64;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
+/** Pure JVM signing; no Android or JSON dependencies. */
+public final class ControlSigning {
+    public static final String UPDATE_MESSAGE = "Update SilentPower on this PC, then scan its new QR code. Reinstall over the current version—do not uninstall or reset pairing.";
+    private ControlSigning() {}
+
+    public static boolean validKey(String hex) {
+        return hex != null && hex.matches("[0-9a-fA-F]{64}");
+    }
+
+    public static byte[] canonical(String deviceId, String action, long ts, String nonce) {
+        if (deviceId == null || deviceId.isEmpty() || deviceId.contains("\n") || deviceId.contains("\r"))
+            throw new IllegalArgumentException("Invalid device ID.");
+        if (!ControlRules.validAction(action) || "wake".equals(action))
+            throw new IllegalArgumentException("Invalid signed action.");
+        if (ts < 0 || nonce == null || !nonce.matches("[A-Za-z0-9_-]{21}[AQgw]"))
+            throw new IllegalArgumentException("Invalid command timestamp or nonce.");
+        return ("SilentPower-command-v2\n" + deviceId + "\n" + action + "\n" + ts + "\n" + nonce)
+            .getBytes(StandardCharsets.UTF_8);
+    }
+
+    public static String sign(String hex, String deviceId, String action, long ts, String nonce)
+            throws GeneralSecurityException {
+        if (!validKey(hex)) throw new IllegalArgumentException(UPDATE_MESSAGE);
+        byte[] key = new byte[32];
+        for (int i = 0; i < key.length; i++) key[i] = (byte) Integer.parseInt(hex.substring(i * 2, i * 2 + 2), 16);
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(key, "HmacSHA256"));
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(mac.doFinal(canonical(deviceId, action, ts, nonce)));
+    }
+}

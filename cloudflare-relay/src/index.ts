@@ -17,6 +17,52 @@ const json = (body: unknown, status = 200) =>
 
 const ACTIONS = new Set(["shutdown", "restart", "sleep", "lock"]);
 
+const MAX_COMMAND_BODY_BYTES = 4096;
+const ROOM_COMMAND_LIMIT = 30;
+const ROOM_COMMAND_WINDOW_MS = 60_000;
+type SignedCommand = {
+  v: 2;
+  deviceId: string;
+  action: string;
+  ts: number;
+  nonce: string;
+  sig: string;
+};
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+const isNonemptyString = (value: unknown): value is string =>
+  typeof value === "string" && value.length > 0;
+
+/** Bound bytes while streaming, including requests without Content-Length. */
+async function readCommandBody(req: Request): Promise<unknown> {
+  const reader = req.body?.getReader();
+  if (!reader) throw new Error("invalid JSON");
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_COMMAND_BODY_BYTES) {
+        void reader.cancel().catch(() => {});
+        throw new RangeError("request body too large");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
@@ -35,6 +81,32 @@ export default {
       return json({ online });
     }
 
+    if (url.pathname === "/v2/power" && req.method === "POST") {
+      let body: unknown;
+      try {
+        body = await readCommandBody(req);
+      } catch (error) {
+        return json({ error: error instanceof RangeError ? "request body too large" : "invalid JSON" }, error instanceof RangeError ? 413 : 400);
+      }
+      if (!isObject(body) || !isNonemptyString(body.deviceId) || !isNonemptyString(body.token) || !isObject(body.command)) {
+        return json({ error: "deviceId, token and command required" }, 400);
+      }
+      const { deviceId, token, command } = body;
+      if (Object.keys(command).sort().join(",") !== "action,deviceId,nonce,sig,ts,v" ||
+          command.v !== 2 || command.deviceId !== deviceId ||
+          typeof command.action !== "string" || !ACTIONS.has(command.action) ||
+          !Number.isSafeInteger(command.ts) ||
+          !isNonemptyString(command.nonce) || !isNonemptyString(command.sig)) {
+        return json({ error: "invalid command" }, 400);
+      }
+      const result = await env.PC_ROOM.get(env.PC_ROOM.idFromName(deviceId)).sendSignedCommand(token, command as SignedCommand);
+      if (result === "unauthorized") return json({ error: "unauthorized" }, 401);
+      if (result === "offline") return json({ error: "PC not connected" }, 404);
+      if (result === "rate_limited") return json({ error: "too many commands" }, 429);
+      if (result === "update_required") return json({ error: "agent_update_required" }, 409);
+      return json({ status: "sent" });
+    }
+
     if (url.pathname === "/power" && req.method === "POST") {
       let body: { deviceId?: string; token?: string; action?: string };
       try {
@@ -47,6 +119,8 @@ export default {
       const result = await env.PC_ROOM.get(env.PC_ROOM.idFromName(deviceId)).sendAction(token, action);
       if (result === "unauthorized") return json({ error: "unauthorized" }, 401);
       if (result === "offline") return json({ error: "PC not connected" }, 404);
+      if (result === "rate_limited") return json({ error: "too many commands" }, 429);
+      if (result === "update_required") return json({ error: "agent_update_required" }, 409);
       return json({ status: "sent" });
     }
 
@@ -81,6 +155,7 @@ export class PcRoom extends DurableObject<Env> {
 
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server);
+    server.serializeAttachment({ protocol: params.get("protocol") === "2" ? 2 : 1 });
     // Answered by the runtime without waking the object.
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
     return new Response(null, { status: 101, webSocket: client });
@@ -90,13 +165,43 @@ export class PcRoom extends DurableObject<Env> {
     return this.ctx.getWebSockets().length > 0;
   }
 
-  async sendAction(token: string, action: string): Promise<"sent" | "unauthorized" | "offline"> {
+  private async allowCommand(): Promise<boolean> {
+    return this.ctx.storage.transaction(async (storage) => {
+      const now = Date.now();
+      const current = await storage.get<{ started: number; count: number }>("command-rate");
+      if (!current || now - current.started >= ROOM_COMMAND_WINDOW_MS) {
+        await storage.put("command-rate", { started: now, count: 1 });
+        return true;
+      }
+      if (current.count >= ROOM_COMMAND_LIMIT) return false;
+      await storage.put("command-rate", { started: current.started, count: current.count + 1 });
+      return true;
+    });
+  }
+
+  async sendAction(token: string, action: string): Promise<"sent" | "unauthorized" | "offline" | "rate_limited" | "update_required"> {
     const stored = await this.ctx.storage.get<string>("token");
     if (!stored || stored !== token) return "unauthorized";
+    if (!(await this.allowCommand())) return "rate_limited";
     const sockets = this.ctx.getWebSockets();
     if (sockets.length === 0) return "offline";
+    const legacy = sockets.filter((ws) => ws.deserializeAttachment()?.protocol !== 2);
+    if (legacy.length === 0) return "update_required";
     const msg = JSON.stringify({ action });
-    for (const ws of sockets) ws.send(msg);
+    for (const ws of legacy) ws.send(msg);
+    return "sent";
+  }
+
+  async sendSignedCommand(token: string, command: SignedCommand): Promise<"sent" | "unauthorized" | "offline" | "update_required" | "rate_limited"> {
+    const stored = await this.ctx.storage.get<string>("token");
+    if (!stored || stored !== token) return "unauthorized";
+    if (!(await this.allowCommand())) return "rate_limited";
+    const sockets = this.ctx.getWebSockets();
+    if (sockets.length === 0) return "offline";
+    const compatible = sockets.filter((ws) => ws.deserializeAttachment()?.protocol === 2);
+    if (compatible.length === 0) return "update_required";
+    const msg = JSON.stringify(command);
+    for (const ws of compatible) ws.send(msg);
     return "sent";
   }
 
