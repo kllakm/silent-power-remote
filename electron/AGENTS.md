@@ -6,3 +6,4 @@
 - Pass the release tag version to Electron packager on both PC workflows so desktop metadata matches the installer and APK release.
 - Keep a nonempty author in package.json; Windows version-resource generation requires this metadata when setting the app version.
 - In PowerShell helpers, wrap a switch that builds argument lists in `[string[]]$x = @(switch ...)`; a one-item switch returns a string and `+=` concatenates instead of appending.
+- Use a hidden native title bar with a dark titleBarOverlay and an in-page drag strip so the window looks self-contained while keeping native min/max/close and snapping.

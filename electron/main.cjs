@@ -97,6 +97,8 @@ function createWindow() {
     minWidth: 800,
     minHeight: 600,
     backgroundColor: "#0a0a0a",
+    titleBarStyle: "hidden",
+    titleBarOverlay: { color: "#0a0a0a", symbolColor: "#a3a3a3", height: 36 },
     title: "SilentPower",
     icon: path.join(__dirname, "renderer", "icon.png"),
     webPreferences: { contextIsolation: true, nodeIntegration: false, preload: path.join(__dirname, "preload.cjs") },

@@ -28,6 +28,7 @@ function render(status) {
     $("qr").src = `data:image/png;base64,${status.qrPng}`;
     $("pairing").hidden = false;
     $("pairing-placeholder").hidden = true;
+    $("pair").hidden = true;
   }
 }
 
@@ -56,6 +57,7 @@ $("confirm-reset-button").addEventListener("click", (event) => {
   $("confirm-reset").close();
   $("pairing").hidden = true;
   $("pairing-placeholder").hidden = false;
+  $("pair").hidden = false;
   action("reset");
 });
 $("donate").addEventListener("click", () => window.silentPower.open("donate"));
