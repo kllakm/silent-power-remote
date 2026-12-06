@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Show Windows QR pairing and service status without UAC; reserve elevation for reset and relay changes
+- [x] Preserve actionable PowerShell failure details and correct elevated-helper argument construction
+- [ ] Run the elevated-helper recording-agent regression on GitHub's Windows runner — requires the next Windows build
 - [x] Supply required Windows packaging author metadata and verify versioned Windows packaging
 
 - [x] Fix the packaged Windows helper and verify desktop controls in a landscape layout

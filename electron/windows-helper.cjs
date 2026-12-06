@@ -9,4 +9,19 @@ async function stageWindowsHelper(source, directory) {
   return helper;
 }
 
-module.exports = { stageWindowsHelper };
+function windowsActionNeedsElevation(action) {
+  return action === "reset" || action === "relay";
+}
+
+function actionErrorMessage(error) {
+  if (error?.killed) return "The service action timed out. Check the service status and try again.";
+  const detail = [error?.stderr, error?.stdout]
+    .filter((value) => typeof value === "string" && value.trim())
+    .map((value) => value.trim())
+    .join("\n");
+  if (detail) return detail;
+  if (error?.code === 1) return "The action was cancelled or failed. Check the service status and try again.";
+  return error?.message || "The service action failed.";
+}
+
+module.exports = { stageWindowsHelper, actionErrorMessage, windowsActionNeedsElevation };

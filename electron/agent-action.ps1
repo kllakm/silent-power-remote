@@ -13,11 +13,18 @@ $agentArgs = switch ($Action) {
   default { throw "Unknown service action." }
 }
 $agentArgs += @("--management-output", $Output)
+# Start-Process accepts one command line, not an argv array. Passing an array
+# can merge adjacent switches and strip the quoting around paths with spaces.
 $quoted = $agentArgs | ForEach-Object { '"' + ($_ -replace '"', '\"') + '"' }
+$argumentLine = $quoted -join " "
 try {
-  $process = Start-Process -FilePath $Exe -ArgumentList $quoted -Verb RunAs -Wait -PassThru -WindowStyle Hidden
-  exit $process.ExitCode
+  $process = Start-Process -FilePath $Exe -ArgumentList $argumentLine -Verb RunAs -Wait -PassThru -WindowStyle Hidden
+  if ($process.ExitCode -ne 0) {
+    [Console]::Error.WriteLine("SilentPower Agent exited with code $($process.ExitCode).")
+    exit 1
+  }
+  exit 0
 } catch {
-  Write-Error $_
+  [Console]::Error.WriteLine($_.Exception.Message)
   exit 1
 }

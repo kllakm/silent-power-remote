@@ -5,7 +5,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { execFile } = require("node:child_process");
 const { promisify } = require("node:util");
-const { stageWindowsHelper } = require("./windows-helper.cjs");
+const { stageWindowsHelper, actionErrorMessage, windowsActionNeedsElevation } = require("./windows-helper.cjs");
 
 const execFileAsync = promisify(execFile);
 const PORT = 20000 + ([...app.getName()].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) >>> 0, 0) % 12000);
@@ -35,6 +35,11 @@ async function runAgent(action, relayEnabled) {
     args.push("--management-output", output);
     if (process.platform === "linux") {
       await execFileAsync("pkexec", [agentPath(), ...args], { timeout: 120000, windowsHide: true });
+    } else if (!windowsActionNeedsElevation(action)) {
+      // Pairing and status only read the configuration created by the installer.
+      // Running directly avoids a pointless UAC prompt and lets the agent write
+      // into the same user's private temporary directory.
+      await execFileAsync(agentPath(), args, { timeout: 120000, windowsHide: true });
     } else {
       const helper = await stageWindowsHelper(path.join(__dirname, "agent-action.ps1"), directory);
       await execFileAsync("powershell.exe", [
@@ -48,8 +53,7 @@ async function runAgent(action, relayEnabled) {
     }
     return result;
   } catch (error) {
-    if (error?.code === 1 || error?.killed) throw new Error("The action was cancelled, failed, or timed out. Check the service status and try again.");
-    throw new Error(error?.message || "The service action failed.");
+    throw new Error(actionErrorMessage(error));
   } finally {
     actionRunning = false;
     if (directory) await fs.promises.rm(directory, { recursive: true, force: true }).catch(() => {});

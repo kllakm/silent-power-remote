@@ -50,6 +50,33 @@ jobs:
           go mod tidy
           go build -trimpath -ldflags="-s -w -H=windowsgui -X main.webAppURL=$env:WEB_APP_URL -X main.defaultRelay=$env:RELAY_URL" -o SilentPowerAgent.exe .
 
+      - name: Verify Windows settings helper arguments
+        shell: pwsh
+        run: |
+          $directory = Join-Path $env:TEMP ("SilentPower helper " + [guid]::NewGuid().ToString("N"))
+          New-Item -ItemType Directory -Path $directory | Out-Null
+          try {
+            $recorder = Join-Path $directory "Silent Power Agent.exe"
+            go build -o $recorder ./testdata/management_agent.go
+            $helper = Join-Path $directory "agent-action.ps1"
+            # Exercise the production helper with only elevation and window hiding
+            # removed; those options do not affect Windows command-line parsing.
+            (Get-Content ../electron/agent-action.ps1 -Raw).Replace(" -Verb RunAs", "").Replace(" -WindowStyle Hidden", "") | Set-Content $helper
+            $argumentLog = Join-Path $directory "received arguments.txt"
+            $output = Join-Path $directory "management result.json"
+            $env:SILENTPOWER_ARGUMENT_LOG = $argumentLog
+            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $helper -Exe $recorder -Action reset -Output $output -Relay off
+            if ($LASTEXITCODE -ne 0) { throw "The settings helper exited with code $LASTEXITCODE" }
+            $received = [string]::Join("`n", (Get-Content $argumentLog))
+            $expected = [string]::Join("`n", @("--reset-pairing", "--management-output", $output))
+            if ($received -cne $expected) { throw "Agent arguments were corrupted. Expected: $expected; received: $received" }
+            $result = Get-Content $output -Raw | ConvertFrom-Json
+            if (!$result.serviceRunning) { throw "The helper did not produce a management result" }
+          } finally {
+            Remove-Item Env:SILENTPOWER_ARGUMENT_LOG -ErrorAction SilentlyContinue
+            Remove-Item $directory -Recurse -Force -ErrorAction SilentlyContinue
+          }
+
       - name: Package the offline settings app
         shell: pwsh
         run: |
