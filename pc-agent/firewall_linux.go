@@ -9,6 +9,7 @@ import (
 	"net"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"sort"
 	"strings"
 )
@@ -99,7 +100,7 @@ func readFirewallManifest() (firewallManifest, error) {
 }
 
 func writeFirewallManifest(manifest firewallManifest) error {
-	if err := os.MkdirAll(configDir, 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Dir(firewallState), 0o700); err != nil {
 		return err
 	}
 	data, err := json.MarshalIndent(manifest, "", "  ")

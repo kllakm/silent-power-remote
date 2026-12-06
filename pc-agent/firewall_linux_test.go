@@ -91,6 +91,19 @@ func TestUFWFirewallLifecycle(t *testing.T) {
 	}
 }
 
+func TestFirewallManifestCreatesConfiguredParent(t *testing.T) {
+	fakeFirewall(t, "ufw", "Rule added")
+	firewallState = filepath.Join(t.TempDir(), "nested", "state", "firewall.json")
+	want := firewallManifest{Disabled: true}
+	if err := writeFirewallManifest(want); err != nil {
+		t.Fatal(err)
+	}
+	got, err := readFirewallManifest()
+	if err != nil || !got.Disabled || len(got.Rules) != 0 {
+		t.Fatalf("configured state was not persisted: %+v, %v", got, err)
+	}
+}
+
 func TestFirewallOptOutPersistsAndCanBeReenabled(t *testing.T) {
 	calls := fakeFirewall(t, "ufw", "Rule added")
 	if _, err := configureFirewall(8765, true, false); err != nil {

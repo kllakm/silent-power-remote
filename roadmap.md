@@ -1,6 +1,7 @@
 # Roadmap
 
-- [ ] Repair the platform-dependent replay-persistence test blocking PC builds and verify both platform targets
+- [x] Repair the platform-dependent replay-persistence test blocking PC builds and verify both platform targets
+- [x] Fix Linux firewall-state directory creation and verify tests without administrator privileges
 
 - [x] Landing page, /app remote, Capacitor config, Go agent, Inno Setup, workflow
 - [x] Cloudflare relay (cloudflare-relay/) + LAN→Cloud failover in web app and Go agent
