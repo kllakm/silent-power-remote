@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { ArrowRight, ArrowUpRight, Coffee, Power } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Coffee, Gauge, KeyRound, Lock, Power, ShieldCheck, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ANDROID_APK_URL, DONATE_URL, GOOGLE_PLAY_URL, WINDOWS_SETUP_URL, LINUX_AGENT_URL } from "@/config/links";
 import { hasPairingParams } from "@/lib/pcs";
@@ -8,7 +8,7 @@ import { isNative } from "@/lib/wol";
 import { LinuxLogo } from "@/components/remote/logos";
 import { LiveDemo } from "@/components/landing/LiveDemo";
 import { AndroidShowcase } from "@/components/landing/AndroidShowcase";
-import { LanVisual, PacketVisual, QrVisual, TrayVisual } from "@/components/landing/FeatureVisuals";
+import { LanVisual, PacketVisual, QrVisual, SignedCommandVisual, TrayVisual } from "@/components/landing/FeatureVisuals";
 import heroDesk from "@/assets/hero-desk.jpg";
 import kumalabsIcon from "@/assets/kumalabs-icon-only.svg";
 import kumalabsLockup from "@/assets/kumalabs-full-lockup.svg";
@@ -29,13 +29,41 @@ function AndroidLogo({ className = "" }: { className?: string }) {
   );
 }
 
+const SECURITY = [
+  {
+    icon: <KeyRound className="size-4" strokeWidth={1.75} />,
+    title: "Signed commands",
+    body: "Every command carries a signature built from a key that lives only on your PC. Unsigned requests are dropped before they can touch power.",
+  },
+  {
+    icon: <Timer className="size-4" strokeWidth={1.75} />,
+    title: "Good for 60 seconds, once",
+    body: "A command captured off your network expires in a minute and can only be spent once, so a copy of it is worthless.",
+  },
+  {
+    icon: <ShieldCheck className="size-4" strokeWidth={1.75} />,
+    title: "The relay can't sign",
+    body: "The signing key is never uploaded, so the relay can forward a command but cannot make one of its own.",
+  },
+  {
+    icon: <Lock className="size-4" strokeWidth={1.75} />,
+    title: "Firewall handled for you",
+    body: "The installer opens only what it needs, only on your private network, and removes its own rules when you uninstall.",
+  },
+  {
+    icon: <Gauge className="size-4" strokeWidth={1.75} />,
+    title: "Flood-proof",
+    body: "Limits on how many commands can arrive at once keep a noisy network from locking you out of your own PC.",
+  },
+];
+
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "SilentPower Remote — Turn your PC off from your phone" },
-      { name: "description", content: "Control your Windows or Linux PC from your phone. Android widgets, Quick Settings tiles, Dark and Light themes, QR pairing and Wake-on-LAN. Local-first, optional relay, no accounts." },
+      { name: "description", content: "Control your Windows or Linux PC from your phone. Android widgets, Quick Settings tiles, Dark and Light themes, QR pairing and Wake-on-LAN. Signed, single-use commands. Local-first, no accounts." },
       { property: "og:title", content: "SilentPower Remote" },
-      { property: "og:description", content: "Shut down, restart, sleep, lock and wake your PC. Discover Android home-screen widgets, Quick Settings tiles and themes, with optional relay fallback." },
+      { property: "og:description", content: "Shut down, restart, sleep, lock and wake your PC. Android widgets, Quick Settings tiles and themes, with a relay fallback and signed, single-use commands." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -72,6 +100,9 @@ function Landing() {
             </a>
             <a href="#features" className="hidden px-3 py-1 text-muted-foreground transition-colors hover:text-foreground sm:block">
               Features
+            </a>
+            <a href="#security" className="hidden px-3 py-1 text-muted-foreground transition-colors hover:text-foreground sm:block">
+              Security
             </a>
             <a href="#android" className="hidden px-3 py-1 text-muted-foreground transition-colors hover:text-foreground sm:block">
               Android
@@ -157,6 +188,43 @@ function Landing() {
               <Tile className="md:col-span-3" title="True Wake-on-LAN" body="The Android app sends a real magic packet to turn your PC on from off or sleep.">
                 <PacketVisual />
               </Tile>
+            </div>
+          </div>
+        </section>
+
+        {/* Security */}
+        <section id="security" className="scroll-mt-12 border-t border-border py-24 sm:py-32">
+          <div className="mx-auto max-w-6xl px-5">
+            <div className="grid gap-12 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:gap-16">
+              <div>
+                <p className="text-[13px] font-medium uppercase tracking-[0.2em] text-link">Security</p>
+                <h2 className="mt-4 text-4xl font-semibold tracking-[-0.04em] sm:text-6xl">
+                  Every command signs itself.
+                  <span className="text-muted-foreground"> Nothing else gets through.</span>
+                </h2>
+                <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">
+                  Local-first, and it stays that way: no accounts, no cloud database, and no power command accepted without a valid signature.
+                </p>
+                <ul className="mt-10 space-y-6">
+                  {SECURITY.map((s) => (
+                    <li key={s.title} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-3">
+                      <span className="mt-0.5 text-muted-foreground">{s.icon}</span>
+                      <div>
+                        <p className="font-medium">{s.title}</p>
+                        <p className="mt-1 max-w-md text-sm leading-relaxed text-muted-foreground">{s.body}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <div className="rounded-3xl border border-border bg-card p-8">
+                  <SignedCommandVisual />
+                </div>
+                <p className="mt-5 max-w-md text-sm leading-relaxed text-muted-foreground">
+                  Away from home, this envelope is forwarded by the relay. It never sees the key that signs it.
+                </p>
+              </div>
             </div>
           </div>
         </section>
@@ -259,7 +327,7 @@ function Landing() {
         </div>
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-8 text-xs text-muted-foreground sm:flex-row sm:justify-between">
           <span>© SilentPower by Kumalabs</span>
-          <span>Wi-Fi first. No accounts.</span>
+          <span>Wi-Fi first. No accounts. Signed commands.</span>
         </div>
       </footer>
     </div>

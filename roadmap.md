@@ -41,3 +41,4 @@
 - [x] Include a lightweight shared Windows/Linux Electron settings app in this release: QR pairing, confirmed reset, relay on/off, service status and Donate; remove old pairing/reset shortcuts
 - [x] Add useful desktop extras: local IP/port and Check for updates
 - [x] Package and test the settings app in both Windows and Linux release workflows
+- [x] Landing page security section: signed commands, relay-blind signing, automatic firewall and rate limits

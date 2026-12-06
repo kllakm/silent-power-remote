@@ -1,5 +1,7 @@
 /** Decorative visuals for the feature tiles. Deterministic so server and client render the same. */
 
+import { ShieldCheck } from "lucide-react";
+
 function seeded(seed: number) {
   let s = seed;
   return () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
@@ -79,6 +81,43 @@ export function LanVisual() {
       </svg>
       <p className="mt-2 text-center font-mono text-xs text-muted-foreground">
         <span className="text-foreground">LAN first</span> · encrypted relay when away
+      </p>
+    </div>
+  );
+}
+
+export function SignedCommandVisual() {
+  const rows: [string, string][] = [
+    ["action", "shutdown"],
+    ["ts", "2026-12-06T17:04:22Z"],
+    ["nonce", "9f2c41d8be7a"],
+    ["sig", "a3f19c2e7d40b815"],
+  ];
+  return (
+    <div className="font-mono text-[11px] sm:text-xs">
+      <div className="flex items-center justify-between border-b border-border pb-3">
+        <span className="text-muted-foreground">command v2</span>
+        <span className="inline-flex items-center gap-1.5 text-foreground">
+          <ShieldCheck className="size-3.5" strokeWidth={2} />
+          verified
+        </span>
+      </div>
+      <dl className="mt-4 space-y-2.5">
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex items-baseline justify-between gap-4">
+            <dt className="shrink-0 text-muted-foreground">{k}</dt>
+            <dd className="truncate text-foreground">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-5 flex flex-wrap gap-x-1.5 text-muted-foreground">
+        <span className="whitespace-nowrap text-foreground">60s window</span>
+        <span className="whitespace-nowrap">
+          <span className="text-muted-foreground">·</span> <span className="text-foreground">one use</span>
+        </span>
+        <span className="whitespace-nowrap">
+          <span className="text-muted-foreground">·</span> key never leaves the PC
+        </span>
       </p>
     </div>
   );
