@@ -1,8 +1,8 @@
 {
   "name": "silentpower-settings",
   "productName": "SilentPower",
-  "author": "SilentPower",
-  "version": "1.1.1",
+  "author": "Kumalabs",
+  "version": "1.1.4",
   "private": true,
   "main": "main.cjs"
 }

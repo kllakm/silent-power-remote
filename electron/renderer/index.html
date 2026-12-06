@@ -15,6 +15,11 @@
       <span id="service-dot" class="dot" aria-hidden="true"></span>
     </header>
     <p id="message" class="message" role="status" aria-live="polite">Checking the service…</p>
+    <section id="update-banner" class="card update-banner" aria-label="App update" aria-live="polite" hidden>
+      <div><h2 id="update-title">An update is available</h2><p>Download the latest PC release. Your pairing stays in place when you install over this version.</p></div>
+      <button id="download-update" class="secondary">Download update</button>
+      <button id="dismiss-update" class="icon-button" aria-label="Dismiss update notice">×</button>
+    </section>
     <div class="desktop-grid">
       <div class="settings-column">
         <section class="card summary" aria-label="Service status">
@@ -44,7 +49,7 @@
         <button id="pair" class="primary">Show pairing QR</button>
       </section>
     </div>
-    <footer><span>SilentPower · PC settings</span><div class="footer-actions"><button id="updates" class="donate">Check for updates</button><button id="donate" class="donate">Buy me a coffee</button></div></footer>
+    <footer><span id="app-version">SilentPower · Kumalabs</span><div class="footer-actions"><button id="donate" class="donate">Buy me a coffee</button></div></footer>
   </main>
   <dialog id="confirm-reset">
     <form method="dialog">

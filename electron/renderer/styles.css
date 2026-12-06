@@ -25,6 +25,9 @@ header p { margin: 3px 0 0; color: var(--muted-foreground); font-size: 13px; whi
 .dot.online { background: var(--online); }
 .message { min-height: 20px; margin: 0 0 18px; color: var(--muted-foreground); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
 .message.error { color: var(--destructive-foreground); }
+.update-banner { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.update-banner > div { flex: 1; min-width: 0; }
+.update-banner h2 { margin-bottom: 4px; }
 .desktop-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .settings-column { display: grid; gap: 16px; }
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 20px; min-width: 0; }

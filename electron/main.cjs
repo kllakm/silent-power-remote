@@ -6,12 +6,15 @@ const path = require("node:path");
 const { execFile } = require("node:child_process");
 const { promisify } = require("node:util");
 const { stageWindowsHelper, actionErrorMessage, windowsActionNeedsElevation } = require("./windows-helper.cjs");
+const { checkForUpdate } = require("./updates.cjs");
 
 const execFileAsync = promisify(execFile);
 const PORT = 20000 + ([...app.getName()].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) >>> 0, 0) % 12000);
 const HOST = `127.0.0.1:${PORT}`;
 const ROOT = path.join(__dirname, "renderer");
 let actionRunning = false;
+let availableUpdate = null;
+let updateCheck;
 
 function agentPath() {
   if (process.platform === "linux") return "/usr/local/lib/silentpower/SilentPowerAgent";
@@ -61,10 +64,14 @@ async function runAgent(action, relayEnabled) {
 }
 
 ipcMain.handle("silentpower:action", (_event, action, relayEnabled) => runAgent(action, relayEnabled));
+ipcMain.handle("silentpower:updates", async () => {
+  updateCheck ??= checkForUpdate(app.getVersion(), process.platform).then((update) => { availableUpdate = update; return update; });
+  return { installedVersion: app.getVersion(), update: await updateCheck };
+});
 ipcMain.handle("silentpower:open", (_event, page) => {
+  if (page === "download-update") return availableUpdate ? shell.openExternal(availableUpdate.downloadUrl) : undefined;
   const urls = {
     donate: "https://www.buymeacoffee.com/enufstyle",
-    updates: "https://github.com/kllakm/silent-power-remote/releases/latest",
   };
   const url = urls[page];
   if (url) return shell.openExternal(url);

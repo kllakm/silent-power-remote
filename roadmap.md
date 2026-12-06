@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Use Kumalabs in desktop/installer company metadata and verify Windows packaging and agent resources
+- [x] Check desktop updates on launch and verify newer/current/offline behaviour and download action
+- [x] Prepare v1.1.4 tag, title and notes
+
 - [x] Keep desktop status and pairing reads working when the signed-in user can read but not write the service config
 
 - [x] Show Windows QR pairing and service status without UAC; reserve elevation for reset and relay changes

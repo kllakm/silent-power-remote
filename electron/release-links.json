@@ -1,0 +1,5 @@
+{
+  "repo": "kllakm/silent-power-remote",
+  "windows": "https://github.com/kllakm/silent-power-remote/releases/latest/download/SilentPowerSetup.exe",
+  "linux": "https://github.com/kllakm/silent-power-remote/releases/latest/download/SilentPowerLinux-amd64.tar.gz"
+}

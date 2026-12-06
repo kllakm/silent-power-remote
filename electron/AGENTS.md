@@ -4,6 +4,9 @@
 - Use a landscape, two-column settings/pairing layout and a landscape default window on both desktop platforms; the remote phone layout is separate.
 - Keep desktop renderer colors in semantic CSS custom properties in renderer/styles.css; this standalone offline renderer does not load the web app stylesheet.
 - Pass the release tag version to Electron packager on both PC workflows so desktop metadata matches the installer and APK release.
-- Keep a nonempty author in package.json; Windows version-resource generation requires this metadata when setting the app version.
+- Keep a nonempty author in package.json and matching Windows CompanyName packaging metadata, agent resources and Inno Setup publisher fields; company identity is separate from the product/install paths.
 - In PowerShell helpers, wrap a switch that builds argument lists in `[string[]]$x = @(switch ...)`; a one-item switch returns a string and `+=` concatenates instead of appending.
 - Use a hidden native title bar with a dark titleBarOverlay and an in-page drag strip so the window looks self-contained while keeping native min/max/close and snapping.
+- Generate release-links.json with sync-links.cjs before packaging; src/config/links.ts remains the only editable release URL source.
+- Check stable GitHub releases once per desktop launch in the main process; compare numeric versions and only offer the matching uploaded platform asset from the configured repository. Offline checks must not block service actions, and downloads require a user click.
+- Use the package.json version as the non-release packaging fallback so installed-version update comparisons are accurate in CI artifacts.

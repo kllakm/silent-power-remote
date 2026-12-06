@@ -42,7 +42,7 @@ jobs:
         shell: pwsh
         run: |
           $version = if ($env:RELEASE_TAG) { $env:RELEASE_TAG.TrimStart('v') } else { '0.0.0.0' }
-          go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64 --icon assets/SilentPower.ico --manifest gui --product-name SilentPower --file-description "SilentPower Windows Agent" --original-filename SilentPowerAgent.exe --file-version $version --product-version $version
+          go run github.com/tc-hib/go-winres@v0.3.3 make --in assets/windows-resources.json --arch amd64 --file-version $version --product-version $version
 
       - name: Build SilentPowerAgent.exe
         shell: pwsh
@@ -81,8 +81,9 @@ jobs:
         shell: pwsh
         run: |
           $electronVersion = npm view electron version
-          $version = if ($env:RELEASE_TAG) { $env:RELEASE_TAG.TrimStart('v') } else { '1.1.1' }
-          npx -y @electron/packager ../electron SilentPower --platform=win32 --arch=x64 --electron-version="$electronVersion" --app-version="$version" --icon=assets/SilentPower.ico --out=. --overwrite
+          node ../electron/sync-links.cjs
+          $version = if ($env:RELEASE_TAG) { $env:RELEASE_TAG.TrimStart('v') } else { (Get-Content ../electron/package.json -Raw | ConvertFrom-Json).version }
+          npx -y @electron/packager ../electron SilentPower --platform=win32 --arch=x64 --electron-version="$electronVersion" --app-version="$version" --win32metadata.CompanyName=Kumalabs --icon=assets/SilentPower.ico --out=. --overwrite
           if (!(Test-Path "SilentPower-win32-x64/SilentPower.exe")) { throw "The settings app was not packaged" }
 
       - name: Install Inno Setup

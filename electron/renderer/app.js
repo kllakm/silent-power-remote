@@ -61,7 +61,21 @@ $("confirm-reset-button").addEventListener("click", (event) => {
   action("reset");
 });
 $("donate").addEventListener("click", () => window.silentPower.open("donate"));
-$("updates").addEventListener("click", () => window.silentPower.open("updates"));
+$("download-update").addEventListener("click", () => window.silentPower.open("download-update"));
+$("dismiss-update").addEventListener("click", () => { $("update-banner").hidden = true; });
+async function checkUpdates() {
+  try {
+    const result = await window.silentPower.checkUpdates();
+    $("app-version").textContent = `SilentPower ${result.installedVersion} · Kumalabs`;
+    if (result.update) {
+      $("update-title").textContent = `SilentPower ${result.update.version} is available`;
+      $("update-banner").hidden = false;
+    }
+  } catch {
+    // A failed update check does not interfere with pairing or service status.
+  }
+}
+checkUpdates();
 $("copy").addEventListener("click", async () => {
   if (!pairingLink) return;
   await navigator.clipboard.writeText(pairingLink);

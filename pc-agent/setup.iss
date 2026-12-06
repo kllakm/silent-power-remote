@@ -8,7 +8,8 @@
 AppId={{6C1C7E0B-2F3B-4E5A-9B2C-5A1F0D7E8A21}
 AppName={#AppName}
 AppVersion={#AppVersion}
-AppPublisher=SilentPower
+AppPublisher=Kumalabs
+VersionInfoCompany=Kumalabs
 DefaultDirName={autopf}\SilentPowerAgent
 DisableProgramGroupPage=yes
 DisableDirPage=yes
