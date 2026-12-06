@@ -40,7 +40,7 @@
 
 ### A proper desktop companion
 
-Manage pairing, check the service and choose whether your PC accepts relay access — from one quiet, dark settings window. New releases appear in an automatic startup update notice, with a download only when you choose it.
+Manage pairing, check the service and choose whether your PC accepts relay access from one quiet, dark settings window. New releases appear in an automatic startup update notice, with a download only when you choose it.
 
 <p align="center">
   <img src="docs/screenshots/desktop-settings.png" alt="SilentPower desktop settings showing service status, relay access, reset pairing and QR pairing controls" width="900">
@@ -54,7 +54,7 @@ Manage pairing, check the service and choose whether your PC accepts relay acces
 | --- | --- |
 | **Scan to pair** | No typing IP addresses, finding MAC addresses or setting up accounts. Pair more than one PC or phone. |
 | **Local first on Android** | Try the PC directly over Wi-Fi, then use the relay when allowed. The HTTPS web remote uses the relay. |
-| **Control away from home** | An outbound PC connection to a lightweight Cloudflare relay — no router port forwarding. |
+| **Control away from home** | An outbound PC connection to a lightweight Cloudflare relay, with no router port forwarding. |
 | **Your connection, your choice** | Disable relay fallback on Android, or disable relay access for the PC in its desktop settings. |
 | **Wake-on-LAN** | Wake a supported PC from Android on the PC's local network. Hardware/firmware support is required. |
 | **Android shortcuts** | Four configurable Quick Settings slots, single-action widgets and an all-controls widget. |
@@ -67,7 +67,7 @@ Manage pairing, check the service and choose whether your PC accepts relay acces
 | Platform | Latest release file | Requirements |
 | --- | --- | --- |
 | **Windows** | [Download installer](https://github.com/kllakm/silent-power-remote/releases/latest/download/SilentPowerSetup.exe) | 64-bit Windows; includes the agent and desktop settings |
-| **Linux** | [Download archive](https://github.com/kllakm/silent-power-remote/releases/latest/download/SilentPowerLinux-amd64.tar.gz) | Intel/AMD 64-bit, systemd — Ubuntu, Debian, Fedora or Linux Mint |
+| **Linux** | [Download archive](https://github.com/kllakm/silent-power-remote/releases/latest/download/SilentPowerLinux-amd64.tar.gz) | Intel/AMD 64-bit, systemd: Ubuntu, Debian, Fedora or Linux Mint |
 | **Android** | [Download APK](https://github.com/kllakm/silent-power-remote/releases/latest/download/SilentPowerRemote.apk) | Allow installation from your browser when prompted |
 | **Web** | [Open the web remote](https://silentpower.kumalabs.cc/app) | Modern browser; power commands through the relay, no browser Wake-on-LAN |
 
@@ -157,7 +157,7 @@ When deploying relay security changes, preserve the Durable Object binding and s
 
 | Path | Purpose |
 | --- | --- |
-| `src/` | Landing page and web remote — TanStack Start, React, Tailwind |
+| `src/` | Landing page and web remote: TanStack Start, React, Tailwind |
 | `pc-agent/` | Shared Go protocol, Windows service/installer and Linux systemd adapter |
 | `electron/` | Offline Windows/Linux settings app and privileged-action launcher |
 | `android/` | Capacitor Android shell, native Quick Settings tiles and widgets |
@@ -215,7 +215,7 @@ The CGO-free PC agent is a separate Go module. Run `go test ./...` inside `pc-ag
 <details>
 <summary><strong>Releases and build artifacts</strong></summary>
 
-Publish a GitHub release with a tag such as **`v1.1.4`** — no dot after the `v`. Each platform workflow checks out that exact release tag and attaches its files. Release publishing, manual dispatch and main-branch checks are supported; tag pushes alone do not start duplicate builds.
+Publish a GitHub release with a tag such as **`v1.1.4`** (no dot after the `v`). Each platform workflow checks out that exact release tag and attaches its files. Release publishing, manual dispatch and main-branch checks are supported; tag pushes alone do not start duplicate builds.
 
 Main-branch check builds upload test files to **Actions → workflow run → Artifacts**. Website publishing is separate and does not release desktop or Android files. Make sure the release tag points at the intended commit.
 
