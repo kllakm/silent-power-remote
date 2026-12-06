@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -225,7 +226,13 @@ func TestRelayRateLimitIsIsolatedFromLANSourceExhaustion(t *testing.T) {
 func TestReplayPersistenceFailurePreventsExecution(t *testing.T) {
 	cfg := testConfig()
 	calls := 0
-	verifier := testVerifier(t, cfg, "/proc/silentpower-test/replay.json", func(action string) error { calls++; return nil })
+	parent := filepath.Join(t.TempDir(), "blocked")
+	verifier := testVerifier(t, cfg, filepath.Join(parent, "replay.json"), func(action string) error { calls++; return nil })
+	// A file cannot be a directory on either platform, even for privileged CI.
+	// Create it after opening the store so the failure occurs during persistence.
+	if err := os.WriteFile(parent, []byte("not a directory"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	command, _ := signCommand(cfg, "lock", 1770000000, testNonce(160))
 	if _, err := verifier.verifyAndExecute(mustJSON(t, command)); err == nil || !strings.Contains(err.Error(), "record command") {
 		t.Fatalf("persistence failure was ignored: %v", err)
