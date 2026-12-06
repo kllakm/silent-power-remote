@@ -67,14 +67,17 @@ func loadOrCreateConfig() (*Config, error) {
 	if b, err := os.ReadFile(configFile); err == nil {
 		_ = json.Unmarshal(b, cfg)
 	}
-	changed := false
+	// mustPersist marks changes that must reach disk for pairing to stay valid.
+	// volatile marks the address refresh, which every read recomputes anyway.
+	mustPersist := false
+	volatile := false
 	if cfg.ID == "" || cfg.Token == "" {
 		id, token, err := preparePairingIdentity(cfg.ID, cfg.Token)
 		if err != nil {
 			return nil, fmt.Errorf("generate pairing identity: %w", err)
 		}
 		cfg.ID, cfg.Token = id, token
-		changed = true
+		mustPersist = true
 	}
 	if cfg.CommandKey == "" {
 		key, err := newCommandKey()
@@ -82,44 +85,51 @@ func loadOrCreateConfig() (*Config, error) {
 			return nil, fmt.Errorf("generate command key: %w", err)
 		}
 		cfg.CommandKey = key
-		changed = true
+		mustPersist = true
 	} else if !validCommandKey(cfg.CommandKey) {
 		return nil, errors.New("invalid command_key in config; restore the config or use --reset-pairing")
 	}
 	if cfg.Port == 0 {
 		cfg.Port = defaultPort
-		changed = true
+		mustPersist = true
 	}
 	if cfg.Name == "" {
 		cfg.Name, _ = os.Hostname()
-		changed = true
+		mustPersist = true
 	}
 	if relayOverride != "" && relayOverride != cfg.RelayURL {
 		cfg.RelayURL = relayOverride
-		changed = true
+		mustPersist = true
 	}
 	if cfg.RelayURL == "" {
 		cfg.RelayURL = defaultRelay
-		changed = true
+		mustPersist = true
 	}
 	ip, mac := primaryInterface()
 	if ip != "" && ip != cfg.IP {
 		cfg.IP = ip
-		changed = true
+		volatile = true
 	}
 	if mac != "" && mac != cfg.MAC {
 		cfg.MAC = mac
-		changed = true
+		volatile = true
 	}
-	if changed {
+	if mustPersist {
 		if err := saveConfig(cfg); err != nil {
 			return nil, err
 		}
+	} else if volatile {
+		// The desktop settings app reads status and pairing as the signed-in user,
+		// who can read the service-owned config but not write it. The address is
+		// recomputed on every read, so a failed refresh must not block the view.
+		_ = saveConfig(cfg)
 	}
 	return cfg, nil
 }
 
-func saveConfig(cfg *Config) error {
+// saveConfig is a variable so tests can inject a failing write without relying
+// on permission bits, which root ignores and Windows treats differently.
+var saveConfig = func(cfg *Config) error {
 	if err := os.MkdirAll(configDir, 0o700); err != nil {
 		return err
 	}
@@ -131,7 +141,8 @@ func saveConfig(cfg *Config) error {
 }
 
 // primaryInterface returns the private IPv4 address and MAC of the first active adapter.
-func primaryInterface() (string, string) {
+// It is a variable so tests can supply a deterministic adapter.
+var primaryInterface = func() (string, string) {
 	ifaces, _ := net.Interfaces()
 	for _, ifc := range ifaces {
 		if ifc.Flags&net.FlagUp == 0 || ifc.Flags&net.FlagLoopback != 0 || len(ifc.HardwareAddr) != 6 {

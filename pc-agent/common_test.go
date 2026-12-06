@@ -250,3 +250,53 @@ func mustJSON(t *testing.T, value any) []byte {
 	}
 	return data
 }
+
+func TestVolatileConfigRefreshSurvivesReadOnlyConfigFile(t *testing.T) {
+	dir := t.TempDir()
+	originalDir, originalFile, originalSave, originalInterface := configDir, configFile, saveConfig, primaryInterface
+	t.Cleanup(func() {
+		configDir, configFile, saveConfig, primaryInterface = originalDir, originalFile, originalSave, originalInterface
+	})
+	configDir, configFile = dir, filepath.Join(dir, "config.json")
+	primaryInterface = func() (string, string) { return "192.0.2.10", "02:00:00:00:00:01" }
+
+	cfg := testConfig()
+	cfg.IP = "240.0.0.1"
+	cfg.Port = defaultPort
+	cfg.RelayURL = "https://relay.example"
+	data, err := json.Marshal(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(configFile, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	attempts := 0
+	saveConfig = func(*Config) error {
+		attempts++
+		return fmt.Errorf("config directory is read-only")
+	}
+
+	if _, err := loadOrCreateConfig(); err != nil {
+		t.Fatalf("a blocked address refresh stopped a status read: %v", err)
+	}
+	if attempts == 0 {
+		t.Fatal("the address refresh never reached the config file, so nothing was tested")
+	}
+}
+
+func TestIdentityPersistenceFailureStillReportsError(t *testing.T) {
+	dir := t.TempDir()
+	originalDir, originalFile, originalSave := configDir, configFile, saveConfig
+	t.Cleanup(func() { configDir, configFile, saveConfig = originalDir, originalFile, originalSave })
+	configDir, configFile = dir, filepath.Join(dir, "config.json")
+
+	if err := os.WriteFile(configFile, []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	saveConfig = func(*Config) error { return fmt.Errorf("config directory is read-only") }
+
+	if _, err := loadOrCreateConfig(); err == nil {
+		t.Fatal("a new pairing identity was accepted without being saved")
+	}
+}

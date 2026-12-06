@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Keep desktop status and pairing reads working when the signed-in user can read but not write the service config
+
 - [x] Show Windows QR pairing and service status without UAC; reserve elevation for reset and relay changes
 - [x] Preserve actionable PowerShell failure details and correct elevated-helper argument construction
 - [ ] Run the elevated-helper recording-agent regression on GitHub's Windows runner — requires the next Windows build

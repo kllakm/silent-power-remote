@@ -29,10 +29,14 @@ import (
 )
 
 const (
-	agentOS      = "windows"
-	serviceName  = "SilentPowerAgent"
-	displayName  = "SilentPower Agent"
-	defaultPort  = 8765
+	agentOS     = "windows"
+	serviceName = "SilentPowerAgent"
+	displayName = "SilentPower Agent"
+	defaultPort = 8765
+)
+
+// Settings paths stay variables so tests can point them at a temporary directory.
+var (
 	configDir    = `C:\ProgramData\SilentPowerAgent`
 	configFile   = configDir + `\config.json`
 	replayFile   = configDir + `\replay.json`

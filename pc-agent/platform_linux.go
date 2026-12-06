@@ -20,11 +20,15 @@ import (
 const (
 	agentOS         = "linux"
 	defaultPort     = 8765
-	configDir       = "/var/lib/silentpower"
-	configFile      = configDir + "/config.json"
-	replayFile      = configDir + "/replay.json"
 	installedBinary = "/usr/local/lib/silentpower/SilentPowerAgent"
 	unitFile        = "/etc/systemd/system/silentpower.service"
+)
+
+// Settings paths stay variables so tests can point them at a temporary directory.
+var (
+	configDir  = "/var/lib/silentpower"
+	configFile = configDir + "/config.json"
+	replayFile = configDir + "/replay.json"
 )
 
 //go:embed linux/silentpower.service
