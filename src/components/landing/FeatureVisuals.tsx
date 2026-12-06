@@ -99,7 +99,7 @@ export function SignedCommandVisual() {
         <span className="text-muted-foreground">command v2</span>
         <span className="inline-flex items-center gap-1.5 text-foreground">
           <ShieldCheck className="size-3.5" strokeWidth={2} />
-          verified
+          Illustrative example
         </span>
       </div>
       <dl className="mt-4 space-y-2.5">
@@ -115,10 +115,11 @@ export function SignedCommandVisual() {
         <span className="whitespace-nowrap">
           <span className="text-muted-foreground">·</span> <span className="text-foreground">one use</span>
         </span>
-        <span className="whitespace-nowrap">
-          <span className="text-muted-foreground">·</span> key never leaves the PC
+        <span>
+          <span className="text-muted-foreground">·</span> signing key never sent to the relay
         </span>
       </p>
+      <p className="mt-3 text-muted-foreground">Dummy values, not a live command or security check.</p>
     </div>
   );
 }

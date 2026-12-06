@@ -33,7 +33,7 @@ const SECURITY = [
   {
     icon: <KeyRound className="size-4" strokeWidth={1.75} />,
     title: "Signed commands",
-    body: "Every command carries a signature built from a key that lives only on your PC. Unsigned requests are dropped before they can touch power.",
+    body: "Every command carries a signature built from a secret key shared between your PC and paired phone or browser through the pairing QR. Unsigned requests are dropped before they can touch power.",
   },
   {
     icon: <Timer className="size-4" strokeWidth={1.75} />,
@@ -43,7 +43,7 @@ const SECURITY = [
   {
     icon: <ShieldCheck className="size-4" strokeWidth={1.75} />,
     title: "The relay can't sign",
-    body: "The signing key is never uploaded, so the relay can forward a command but cannot make one of its own.",
+    body: "The signing key is never sent to the relay, so it can forward a command but cannot make one of its own.",
   },
   {
     icon: <Lock className="size-4" strokeWidth={1.75} />,
