@@ -5,3 +5,4 @@
 - Keep desktop renderer colors in semantic CSS custom properties in renderer/styles.css; this standalone offline renderer does not load the web app stylesheet.
 - Pass the release tag version to Electron packager on both PC workflows so desktop metadata matches the installer and APK release.
 - Keep a nonempty author in package.json; Windows version-resource generation requires this metadata when setting the app version.
+- In PowerShell helpers, wrap a switch that builds argument lists in `[string[]]$x = @(switch ...)`; a one-item switch returns a string and `+=` concatenates instead of appending.

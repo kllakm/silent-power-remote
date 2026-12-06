@@ -5,13 +5,15 @@ param(
   [string]$Relay = "on"
 )
 
-$agentArgs = switch ($Action) {
+# A switch that yields one item returns a plain string, and string += array
+# concatenates instead of appending; force a string array.
+[string[]]$agentArgs = @(switch ($Action) {
   "status" { @("--status") }
   "pair" { @("--pair") }
   "reset" { @("--reset-pairing") }
   "relay" { @("--set-relay", $Relay) }
   default { throw "Unknown service action." }
-}
+})
 $agentArgs += @("--management-output", $Output)
 # Start-Process accepts one command line, not an argv array. Passing an array
 # can merge adjacent switches and strip the quoting around paths with spaces.
