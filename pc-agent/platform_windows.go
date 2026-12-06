@@ -296,19 +296,34 @@ func resetPairing() error {
 	return showPairing()
 }
 
+// Status runs as the signed-in user (no UAC), so ask only for read access:
+// mgr.Connect/OpenService request full control, which Windows denies to
+// non-administrators and which made a healthy service look stopped.
+const (
+	statusManagerAccess = windows.SC_MANAGER_CONNECT
+	statusServiceAccess = windows.SERVICE_QUERY_STATUS
+)
+
 func serviceRunning() bool {
-	m, err := mgr.Connect()
+	m, err := windows.OpenSCManager(nil, nil, statusManagerAccess)
 	if err != nil {
 		return false
 	}
-	defer m.Disconnect()
-	s, err := m.OpenService(serviceName)
+	defer windows.CloseServiceHandle(m)
+	name, err := windows.UTF16PtrFromString(serviceName)
 	if err != nil {
 		return false
 	}
-	defer s.Close()
-	state, err := s.Query()
-	return err == nil && state.State == svc.Running
+	s, err := windows.OpenService(m, name, statusServiceAccess)
+	if err != nil {
+		return false
+	}
+	defer windows.CloseServiceHandle(s)
+	var status windows.SERVICE_STATUS
+	if err := windows.QueryServiceStatus(s, &status); err != nil {
+		return false
+	}
+	return status.CurrentState == windows.SERVICE_RUNNING
 }
 
 func restartAgentService() error { return restartService() }
