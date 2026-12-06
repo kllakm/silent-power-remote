@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Refresh the GitHub README with logo, live badges, safe interface screenshots and current setup/security guidance
+
 - [x] Use Kumalabs in desktop/installer company metadata and verify Windows packaging and agent resources
 - [x] Check desktop updates on launch and verify newer/current/offline behaviour and download action
 - [x] Prepare v1.1.4 tag, title and notes
