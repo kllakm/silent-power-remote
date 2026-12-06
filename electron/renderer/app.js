@@ -27,6 +27,7 @@ function render(status) {
     pairingLink = status.pairingUrl;
     $("qr").src = `data:image/png;base64,${status.qrPng}`;
     $("pairing").hidden = false;
+    $("pairing-placeholder").hidden = true;
   }
 }
 
@@ -54,6 +55,7 @@ $("confirm-reset-button").addEventListener("click", (event) => {
   event.preventDefault();
   $("confirm-reset").close();
   $("pairing").hidden = true;
+  $("pairing-placeholder").hidden = false;
   action("reset");
 });
 $("donate").addEventListener("click", () => window.silentPower.open("donate"));

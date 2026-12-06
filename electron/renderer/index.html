@@ -13,48 +13,38 @@
       <div><h1>SilentPower</h1><p id="pc-name">PC settings</p><p id="pc-address">Local address unavailable</p></div>
       <span id="service-dot" class="dot" aria-hidden="true"></span>
     </header>
-
     <p id="message" class="message" role="status" aria-live="polite">Checking the service…</p>
-
-    <section class="card summary" aria-label="Service status">
-      <div><span>Service</span><strong id="service-status">Checking</strong></div>
-      <div><span>Remote access</span><strong id="relay-status">Checking</strong></div>
-      <button id="refresh" class="icon-button" aria-label="Refresh service status" title="Refresh">↻</button>
-    </section>
-
-    <section class="card setting">
-      <div>
-        <h2>Relay remote access</h2>
-        <p>Control this PC when your phone is away from its local network. Turn off for local-network-only access.</p>
+    <div class="desktop-grid">
+      <div class="settings-column">
+        <section class="card summary" aria-label="Service status">
+          <div><span>Service</span><strong id="service-status">Checking</strong></div>
+          <div><span>Remote access</span><strong id="relay-status">Checking</strong></div>
+          <button id="refresh" class="icon-button" aria-label="Refresh service status" title="Refresh">↻</button>
+        </section>
+        <section class="card setting">
+          <div><h2>Relay remote access</h2><p>Control this PC when your phone is away from its local network. Turn off for local-network-only access.</p></div>
+          <label class="switch"><input id="relay" type="checkbox" aria-label="Allow relay remote access"><span></span></label>
+        </section>
+        <section class="card danger-zone">
+          <div><h2>Reset pairing</h2><p>Every phone and browser will lose access. A new QR will be created.</p></div>
+          <button id="reset" class="danger">Reset</button>
+        </section>
+        <p class="local-note">Local controls stay available when relay access is off.</p>
       </div>
-      <label class="switch"><input id="relay" type="checkbox" aria-label="Allow relay remote access"><span></span></label>
-    </section>
-
-    <section class="card actions">
-      <h2>Pair a phone</h2>
-      <p>Show a fresh QR for the current pairing. Scanning it upgrades an existing phone without changing tiles or widgets.</p>
-      <button id="pair" class="primary">Show pairing QR</button>
-    </section>
-
-    <section id="pairing" class="card pairing" hidden>
-      <h2>Scan with SilentPower</h2>
-      <img id="qr" alt="SilentPower pairing QR code" width="320" height="320">
-      <p>Keep this code and pairing link private. They authorise power controls on this PC.</p>
-      <button id="copy" class="secondary">Copy pairing link</button>
-    </section>
-
-    <section class="card danger-zone">
-      <div><h2>Reset pairing</h2><p>Every phone and browser will lose access. A new QR will be created.</p></div>
-      <button id="reset" class="danger">Reset</button>
-    </section>
-
-    <footer>
-      <p>Local controls stay available when relay access is off.</p>
-      <div class="footer-actions"><button id="updates" class="donate">Check for updates</button></div>
-      <button id="donate" class="donate">Buy me a coffee</button>
-    </footer>
+      <section class="card pairing-card" aria-label="Phone pairing">
+        <h2>Pair a phone</h2>
+        <p>Scan with SilentPower on your phone. An existing pairing is upgraded without changing tiles or widgets.</p>
+        <div id="pairing-placeholder" class="qr-placeholder"><span class="qr-mark" aria-hidden="true">⌗</span><p>Your pairing QR will appear here.</p></div>
+        <div id="pairing" class="pairing" hidden>
+          <img id="qr" alt="SilentPower pairing QR code" width="224" height="224">
+          <p>Keep this code and link private. They authorise power controls on this PC.</p>
+          <button id="copy" class="secondary">Copy pairing link</button>
+        </div>
+        <button id="pair" class="primary">Show pairing QR</button>
+      </section>
+    </div>
+    <footer><span>SilentPower · PC settings</span><div class="footer-actions"><button id="updates" class="donate">Check for updates</button><button id="donate" class="donate">Buy me a coffee</button></div></footer>
   </main>
-
   <dialog id="confirm-reset">
     <form method="dialog">
       <h2>Reset every pairing?</h2>

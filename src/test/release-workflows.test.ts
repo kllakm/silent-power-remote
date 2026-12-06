@@ -39,6 +39,7 @@ describe("release automation", () => {
     expect(workflow("build-linux-agent.yml")).toContain("SilentPower-linux-x64");
     for (const name of ["build-windows-agent.yml", "build-linux-agent.yml"]) {
       expect(workflow(name).split(/^permissions:/m)[0]).toContain("electron/**");
+      expect(workflow(name)).toContain("--app-version=");
     }
   });
 

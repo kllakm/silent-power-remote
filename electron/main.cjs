@@ -5,6 +5,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { execFile } = require("node:child_process");
 const { promisify } = require("node:util");
+const { stageWindowsHelper } = require("./windows-helper.cjs");
 
 const execFileAsync = promisify(execFile);
 const PORT = 20000 + ([...app.getName()].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) >>> 0, 0) % 12000);
@@ -35,8 +36,9 @@ async function runAgent(action, relayEnabled) {
     if (process.platform === "linux") {
       await execFileAsync("pkexec", [agentPath(), ...args], { timeout: 120000, windowsHide: true });
     } else {
+      const helper = await stageWindowsHelper(path.join(__dirname, "agent-action.ps1"), directory);
       await execFileAsync("powershell.exe", [
-        "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(__dirname, "agent-action.ps1"),
+        "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", helper,
         "-Exe", agentPath(), "-Action", action, "-Output", output, "-Relay", relayEnabled ? "on" : "off",
       ], { timeout: 120000, windowsHide: true });
     }
@@ -86,10 +88,10 @@ const server = http.createServer(async (req, res) => {
 function createWindow() {
   Menu.setApplicationMenu(null);
   const win = new BrowserWindow({
-    width: 560,
-    height: 790,
-    minWidth: 420,
-    minHeight: 620,
+    width: 1000,
+    height: 700,
+    minWidth: 800,
+    minHeight: 600,
     backgroundColor: "#0a0a0a",
     title: "SilentPower",
     icon: path.join(__dirname, "renderer", "icon.png"),

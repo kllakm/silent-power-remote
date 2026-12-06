@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Fix the packaged Windows helper and verify desktop controls in a landscape layout
+- [x] Verify Linux's direct agent path with a safe agent double and prepare the 1.1.1 hotfix version
+- [ ] Verify Windows elevation and service actions on the user's PC — requires the corrected installer
+
 - [x] Repair the platform-dependent replay-persistence test blocking PC builds and verify both platform targets
 - [x] Fix Linux firewall-state directory creation and verify tests without administrator privileges
 
