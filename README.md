@@ -8,7 +8,8 @@ SilentPower is a tiny Windows or Linux systemd service plus a mobile-friendly we
 
 ## Features
 
-- **Invisible on your PC** — runs as a Windows service or Linux systemd service with no tray icon or window.
+- **Invisible background service** — runs on Windows or Linux with no tray icon; a small offline settings app is available when you need it.
+- **Desktop settings app** — QR pairing, confirmed reset, PC relay on/off, service status, local address, updates and Donate on Windows and Linux.
 - **QR pairing** — scan once; no IP addresses, firewall rules or MAC hunting.
 - **Wi-Fi first** — commands go straight to your PC over your home network.
 - **Works away from home** — falls back to a lightweight Cloudflare relay when your phone isn't on the same network.
@@ -36,9 +37,9 @@ If Windows SmartScreen appears, click **More info → Run anyway**.
 2. Scan the QR code that opens with your phone.
 3. Use Shut Down, Restart, Sleep or Lock from the remote.
 
-Need to pair another phone? Open **SilentPower - Pair a Phone** from the Start menu.
+Need to pair another phone? Open **SilentPower** from the Start menu and choose **Show pairing QR**.
 
-Lost a phone or want to start fresh? Open **SilentPower - Reset Pairing**. It unpairs every phone and browser at once and shows a new QR code to scan.
+Lost a phone or want to start fresh? Choose **Reset pairing** in the same app. It asks for confirmation, unpairs every phone and browser at once, and shows a new QR code to scan. The app also shows service status, local IP/port, a PC-side relay on/off switch, and links to updates and Donate.
 
 ### Linux quick start
 
@@ -64,7 +65,9 @@ Android native controls need a real-device check after installing a new APK, par
 
 ### Connection path
 
-**Android app → Settings → Connection → Relay fallback** is on by default. Turn it off to prevent the remote, Quick Settings tiles and widgets from checking status or sending commands through the relay. If the PC cannot be reached directly, it appears offline and commands report a local-network connection error. Wake-on-LAN remains local-only either way. The preference stays on this device; it does not disconnect the Windows service's outbound relay connection. The switch is offered in the Android app only: a browser page loaded over HTTPS cannot reach a PC's plain-HTTP address, so the web remote always relies on the relay and ignores a stored local-only preference.
+**Android app → Settings → Connection → Relay fallback** is on by default. Turn it off to prevent this phone's remote, Quick Settings tiles and widgets from checking status or sending commands through the relay. If the PC cannot be reached directly, it appears offline and commands report a local-network connection error. Wake-on-LAN remains local-only either way. This phone-side preference does not disconnect the PC's outbound relay connection. The switch is offered in the Android app only: a browser page loaded over HTTPS cannot reach a PC's plain-HTTP address, so the web remote always relies on the relay and ignores a stored local-only preference.
+
+To disable relay access for the PC itself, open the **SilentPower** desktop app and turn off **Relay remote access**. The service restarts with its outbound relay connection disabled; local control remains available. Turn it back on in the same app to restore remote access.
 
 ```text
  Phone (web remote / Android app)
@@ -96,6 +99,7 @@ First-registration binding protects the relay room, while signed commands preven
 | --------------------- | ----------------------------------------------------------------------- |
 | `src/`                | Landing page and web remote (TanStack Start, React, Tailwind)           |
 | `pc-agent/`           | Shared Go protocol, Windows service/installer, Linux systemd adapter and scripts |
+| `electron/`           | Offline Windows/Linux settings app and privileged-action launcher |
 | `android/`            | Native Android shell, launcher icons and dark launch screens            |
 | `resources/`          | Master SilentPower icon artwork                                         |
 | `cloudflare-relay/`   | Cloudflare Worker + Durable Object relay                                |

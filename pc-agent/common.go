@@ -21,6 +21,9 @@ import (
 // relayOverride is set from --relay-url and saved into config.json.
 var relayOverride string
 
+// managementOutput receives JSON for the offline Electron settings app.
+var managementOutput string
+
 // webAppURL is the published web remote. Override at build time:
 // go build -ldflags "-X main.webAppURL=https://your-app.example"
 var webAppURL = "https://silentpower.kumalabs.cc/app"
@@ -29,14 +32,15 @@ var webAppURL = "https://silentpower.kumalabs.cc/app"
 var defaultRelay = "https://relay.kllakm.workers.dev"
 
 type Config struct {
-	ID         string `json:"id"`
-	Name       string `json:"name"`
-	Token      string `json:"token"`
-	CommandKey string `json:"command_key"`
-	Port       int    `json:"port"`
-	MAC        string `json:"mac"`
-	IP         string `json:"ip"`
-	RelayURL   string `json:"relay_url"`
+	ID            string `json:"id"`
+	Name          string `json:"name"`
+	Token         string `json:"token"`
+	CommandKey    string `json:"command_key"`
+	Port          int    `json:"port"`
+	MAC           string `json:"mac"`
+	IP            string `json:"ip"`
+	RelayURL      string `json:"relay_url"`
+	RelayDisabled bool   `json:"relay_disabled,omitempty"`
 }
 
 var elog interface {
@@ -108,15 +112,22 @@ func loadOrCreateConfig() (*Config, error) {
 		changed = true
 	}
 	if changed {
-		if err := os.MkdirAll(configDir, 0o700); err != nil {
-			return nil, err
-		}
-		b, _ := json.MarshalIndent(cfg, "", "  ")
-		if err := os.WriteFile(configFile, b, 0o600); err != nil {
+		if err := saveConfig(cfg); err != nil {
 			return nil, err
 		}
 	}
 	return cfg, nil
+}
+
+func saveConfig(cfg *Config) error {
+	if err := os.MkdirAll(configDir, 0o700); err != nil {
+		return err
+	}
+	data, err := json.MarshalIndent(cfg, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(configFile, data, 0o600)
 }
 
 // primaryInterface returns the private IPv4 address and MAC of the first active adapter.
@@ -234,6 +245,10 @@ func relayWSURL(cfg *Config) (string, error) {
 // runRelay keeps an outbound WebSocket to the relay open, reconnecting with
 // exponential backoff (2s → 30s). Commands arriving on it use executeAction.
 func runRelay(cfg *Config, stop <-chan struct{}, verifier *commandVerifier) {
+	if cfg.RelayDisabled {
+		elog.Info(3, "relay disabled by the PC setting")
+		return
+	}
 	if cfg.RelayURL == "" || strings.Contains(cfg.RelayURL, "YOUR-SUBDOMAIN") {
 		elog.Info(3, "relay disabled: set relay_url in config.json")
 		return
@@ -326,7 +341,65 @@ func pairingURL(cfg *Config) string {
 	return strings.TrimRight(webAppURL, "/") + "/?" + q.Encode() + "#" + fragment.Encode()
 }
 
+type managementStatus struct {
+	Name           string `json:"name"`
+	ID             string `json:"id"`
+	OS             string `json:"os"`
+	IP             string `json:"ip"`
+	Port           int    `json:"port"`
+	ServiceRunning bool   `json:"serviceRunning"`
+	RelayEnabled   bool   `json:"relayEnabled"`
+	PairingURL     string `json:"pairingUrl,omitempty"`
+	QRPNG          string `json:"qrPng,omitempty"`
+}
+
+func writeManagementOutput(includePairing bool) error {
+	cfg, err := loadOrCreateConfig()
+	if err != nil {
+		return err
+	}
+	status := managementStatus{Name: cfg.Name, ID: cfg.ID, OS: agentOS, IP: cfg.IP, Port: cfg.Port, ServiceRunning: serviceRunning(), RelayEnabled: !cfg.RelayDisabled}
+	if includePairing {
+		link := pairingURL(cfg)
+		png, err := qrcode.Encode(link, qrcode.Medium, 320)
+		if err != nil {
+			return err
+		}
+		status.PairingURL = link
+		status.QRPNG = base64.StdEncoding.EncodeToString(png)
+	}
+	data, err := json.Marshal(status)
+	if err != nil {
+		return err
+	}
+	if managementOutput == "" {
+		_, err = fmt.Println(string(data))
+		return err
+	}
+	// Electron creates a private temporary directory; 0644 lets the desktop
+	// user read a root-written result while other users cannot traverse it.
+	return os.WriteFile(managementOutput, data, 0o644)
+}
+
+func setRelayEnabled(enabled bool) error {
+	cfg, err := loadOrCreateConfig()
+	if err != nil {
+		return err
+	}
+	cfg.RelayDisabled = !enabled
+	if err := saveConfig(cfg); err != nil {
+		return err
+	}
+	if err := restartAgentService(); err != nil {
+		return err
+	}
+	return writeManagementOutput(false)
+}
+
 func showPairing() error {
+	if managementOutput != "" {
+		return writeManagementOutput(true)
+	}
 	cfg, err := loadOrCreateConfig()
 	if err != nil {
 		return err

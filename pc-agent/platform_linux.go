@@ -37,6 +37,9 @@ func main() {
 	uninstall := flag.Bool("uninstall", false, "remove the service, retaining pairing (sudo required)")
 	pair := flag.Bool("pair", false, "print a pairing QR code (sudo required)")
 	reset := flag.Bool("reset-pairing", false, "rotate pairing and restart the service (sudo required)")
+	status := flag.Bool("status", false, "return service and relay status as JSON")
+	setRelay := flag.String("set-relay", "", "turn relay access on or off and restart the service")
+	flag.StringVar(&managementOutput, "management-output", "", "write management JSON to this file")
 	flag.StringVar(&relayOverride, "relay-url", "", "Cloudflare relay URL (saved to config)")
 	flag.Parse()
 	elog = stdLogger{}
@@ -48,6 +51,13 @@ func main() {
 		exitOn(installService(*noFirewall, *enableFirewall))
 	case *uninstall:
 		exitOn(removeService())
+	case *status:
+		exitOn(writeManagementOutput(false))
+	case *setRelay != "":
+		if *setRelay != "on" && *setRelay != "off" {
+			exitOn(errors.New("--set-relay must be on or off"))
+		}
+		exitOn(setRelayEnabled(*setRelay == "on"))
 	case *pair:
 		exitOn(showPairing())
 	case *reset:
@@ -65,6 +75,14 @@ func main() {
 		go runRelay(cfg, stop, verifier)
 		exitOn(serve(cfg, stop, verifier))
 	}
+}
+
+func serviceRunning() bool {
+	return exec.Command("systemctl", "is-active", "--quiet", "silentpower.service").Run() == nil
+}
+
+func restartAgentService() error {
+	return systemctl("restart", "silentpower.service")
 }
 
 func systemctl(args ...string) error {

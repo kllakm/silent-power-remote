@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=SilentPower
+Comment=Pair phones and manage PC remote access
+Exec=/usr/local/lib/silentpower/Settings/SilentPower
+Icon=silentpower
+Terminal=false
+Categories=Utility;
+Keywords=power;remote;pairing;

@@ -2,6 +2,26 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const setup = readFileSync(`${process.cwd()}/pc-agent/setup.iss`, "utf8");
+const linuxInstall = readFileSync(`${process.cwd()}/pc-agent/linux/install.sh`, "utf8");
+
+describe("Linux settings app installation", () => {
+  it("creates the app directory on fresh installs and leaves pairing to the app", () => {
+    expect(linuxInstall).toContain("install -d -m 755 /usr/local/lib/silentpower");
+    expect(linuxInstall).toContain("Open SilentPower from your applications menu");
+    expect(linuxInstall).not.toContain("SilentPowerAgent --pair");
+  });
+});
+
+describe("Windows settings app installation", () => {
+  it("installs one settings shortcut and removes old pairing/reset shortcuts", () => {
+    expect(setup).toContain('Name: "{autoprograms}\\SilentPower"');
+    expect(setup).toContain('Settings\\SilentPower.exe');
+    expect(setup).toContain('SilentPower - Pair a Phone.lnk');
+    expect(setup).toContain('SilentPower - Reset Pairing.lnk');
+    expect(setup).not.toContain('Name: "{autoprograms}\\SilentPower - Pair a Phone"');
+    expect(setup).not.toContain('Name: "{autoprograms}\\SilentPower - Reset Pairing"');
+  });
+});
 
 describe("Windows installer firewall", () => {
   it("allows the agent only from local subnets on Private and Domain profiles", () => {

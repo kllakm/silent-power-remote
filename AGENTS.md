@@ -40,7 +40,7 @@ use the editor.
 - `android/` is the Capacitor native shell; build its web assets with `ANDROID_BUILD=true npm run build` so `dist/client/index.html` is a static SPA shell, then run `npx cap sync android`. Normal Cloudflare builds remain SSR. The UDP plugin is vendored under `android/vendor/` because upstream's retired `jcenter()` configuration cannot build with current Gradle.
 - Reset Pairing rotates the agent ID, relay token, command key and replay state; the relay room requires a new ID when its token changes.
 - Wake-on-LAN binds an ephemeral IPv4 UDP socket before enabling broadcast and sending; the vendored plugin accepts omitted properties and IPv4-only interfaces so common Android networks work.
-- Windows Start-menu shortcuts reference separate installed ICO files rather than executable icon indexes, so pairing and reset remain visually distinct across upgrades.
+- Windows/Linux ship one offline Electron settings app for QR pairing, confirmed reset, relay toggle, status, updates and Donate; privileged actions go through the agent, and old pairing/reset shortcuts are removed.
 - New relay identities use `sp2_` plus SHA-256 of the UTF-8 hex pairing token; verify this binding before first registration in a storage transaction, while accepting already-stored legacy credentials unchanged, to prevent ID-only room claiming without invalidating existing pairings.
 - Keep agent identity generation in a platform-neutral Go file so its security and compatibility rules can be tested without Windows.
 - Remote screens live at `/app` (list), `/app/pc/$id` and `/app/settings` as non-nested routes (`app_.*`); settings and last-seen times stay in localStorage (`remote_settings`, `pc_last_seen`) to keep the app account-free.

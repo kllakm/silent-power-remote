@@ -32,6 +32,16 @@ describe("release automation", () => {
     }
   });
 
+  it("packages the offline settings app into both PC installers", () => {
+    expect(workflow("build-windows-agent.yml")).toContain("--platform=win32");
+    expect(workflow("build-windows-agent.yml")).toContain("SilentPower-win32-x64");
+    expect(workflow("build-linux-agent.yml")).toContain("--platform=linux");
+    expect(workflow("build-linux-agent.yml")).toContain("SilentPower-linux-x64");
+    for (const name of ["build-windows-agent.yml", "build-linux-agent.yml"]) {
+      expect(workflow(name).split(/^permissions:/m)[0]).toContain("electron/**");
+    }
+  });
+
   it("Linux releases target x86-64 without CGO and include their checksum", () => {
     const source = workflow("build-linux-agent.yml");
     expect(source).toMatch(/GOARCH: amd64/);

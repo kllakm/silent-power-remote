@@ -44,6 +44,9 @@ func main() {
 	uninstall := flag.Bool("uninstall", false, "stop and remove the service")
 	pair := flag.Bool("pair", false, "show the pairing QR code")
 	resetPair := flag.Bool("reset-pairing", false, "unpair every phone and browser, then show a new QR code")
+	status := flag.Bool("status", false, "return service and relay status as JSON")
+	setRelay := flag.String("set-relay", "", "turn relay access on or off and restart the service")
+	flag.StringVar(&managementOutput, "management-output", "", "write management JSON to this file")
 	flag.StringVar(&relayOverride, "relay-url", "", "Cloudflare relay URL (saved to config)")
 	flag.Parse()
 
@@ -52,6 +55,13 @@ func main() {
 		exitOn(installService())
 	case *uninstall:
 		exitOn(removeService())
+	case *status:
+		exitOn(writeManagementOutput(false))
+	case *setRelay != "":
+		if *setRelay != "on" && *setRelay != "off" {
+			exitOn(errors.New("--set-relay must be on or off"))
+		}
+		exitOn(setRelayEnabled(*setRelay == "on"))
 	case *pair:
 		exitOn(showPairing())
 	case *resetPair:
@@ -281,6 +291,23 @@ func resetPairing() error {
 	}
 	return showPairing()
 }
+
+func serviceRunning() bool {
+	m, err := mgr.Connect()
+	if err != nil {
+		return false
+	}
+	defer m.Disconnect()
+	s, err := m.OpenService(serviceName)
+	if err != nil {
+		return false
+	}
+	defer s.Close()
+	state, err := s.Query()
+	return err == nil && state.State == svc.Running
+}
+
+func restartAgentService() error { return restartService() }
 
 func restartService() error {
 	m, err := mgr.Connect()

@@ -1,0 +1,119 @@
+const { app, BrowserWindow, ipcMain, shell, Menu } = require("electron");
+const fs = require("node:fs");
+const http = require("node:http");
+const os = require("node:os");
+const path = require("node:path");
+const { execFile } = require("node:child_process");
+const { promisify } = require("node:util");
+
+const execFileAsync = promisify(execFile);
+const PORT = 20000 + ([...app.getName()].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) >>> 0, 0) % 12000);
+const HOST = `127.0.0.1:${PORT}`;
+const ROOT = path.join(__dirname, "renderer");
+let actionRunning = false;
+
+function agentPath() {
+  if (process.platform === "linux") return "/usr/local/lib/silentpower/SilentPowerAgent";
+  if (process.platform === "win32") return path.join(process.env.ProgramFiles || "C:\\Program Files", "SilentPowerAgent", "SilentPowerAgent.exe");
+  throw new Error("This settings app supports Windows and Linux.");
+}
+
+async function runAgent(action, relayEnabled) {
+  if (actionRunning) throw new Error("Another service action is still running.");
+  const args = action === "status" ? ["--status"]
+    : action === "pair" ? ["--pair"]
+    : action === "reset" ? ["--reset-pairing"]
+    : action === "relay" ? ["--set-relay", relayEnabled ? "on" : "off"]
+    : [];
+  if (args.length === 0) throw new Error("Unknown service action.");
+  actionRunning = true;
+  let directory;
+  try {
+    directory = await fs.promises.mkdtemp(path.join(os.tmpdir(), "silentpower-settings-"), { mode: 0o700 });
+    const output = path.join(directory, "result.json");
+    args.push("--management-output", output);
+    if (process.platform === "linux") {
+      await execFileAsync("pkexec", [agentPath(), ...args], { timeout: 120000, windowsHide: true });
+    } else {
+      await execFileAsync("powershell.exe", [
+        "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(__dirname, "agent-action.ps1"),
+        "-Exe", agentPath(), "-Action", action, "-Output", output, "-Relay", relayEnabled ? "on" : "off",
+      ], { timeout: 120000, windowsHide: true });
+    }
+    const result = JSON.parse(await fs.promises.readFile(output, "utf8"));
+    if (typeof result.name !== "string" || typeof result.serviceRunning !== "boolean" || typeof result.relayEnabled !== "boolean") {
+      throw new Error("The service returned an invalid response.");
+    }
+    return result;
+  } catch (error) {
+    if (error?.code === 1 || error?.killed) throw new Error("The action was cancelled, failed, or timed out. Check the service status and try again.");
+    throw new Error(error?.message || "The service action failed.");
+  } finally {
+    actionRunning = false;
+    if (directory) await fs.promises.rm(directory, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
+ipcMain.handle("silentpower:action", (_event, action, relayEnabled) => runAgent(action, relayEnabled));
+ipcMain.handle("silentpower:open", (_event, page) => {
+  const urls = {
+    donate: "https://www.buymeacoffee.com/enufstyle",
+    updates: "https://github.com/kllakm/silent-power-remote/releases/latest",
+  };
+  const url = urls[page];
+  if (url) return shell.openExternal(url);
+  return undefined;
+});
+
+const server = http.createServer(async (req, res) => {
+  if (req.headers.host !== HOST) return res.writeHead(403).end();
+  try {
+    const pathname = decodeURIComponent(new URL(req.url, `http://${HOST}`).pathname);
+    const file = path.join(ROOT, pathname === "/" ? "index.html" : pathname);
+    if (!file.startsWith(ROOT + path.sep) || !fs.statSync(file).isFile()) return res.writeHead(404).end();
+    const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".png": "image/png", ".svg": "image/svg+xml" };
+    res.writeHead(200, {
+      "Content-Type": types[path.extname(file)] || "application/octet-stream",
+      "Cache-Control": "no-store",
+      "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'",
+    });
+    fs.createReadStream(file).pipe(res);
+  } catch {
+    res.writeHead(404).end();
+  }
+});
+
+function createWindow() {
+  Menu.setApplicationMenu(null);
+  const win = new BrowserWindow({
+    width: 560,
+    height: 790,
+    minWidth: 420,
+    minHeight: 620,
+    backgroundColor: "#0a0a0a",
+    title: "SilentPower",
+    icon: path.join(__dirname, "renderer", "icon.png"),
+    webPreferences: { contextIsolation: true, nodeIntegration: false, preload: path.join(__dirname, "preload.cjs") },
+  });
+  win.setMenuBarVisibility(false);
+  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  win.webContents.on("will-navigate", (event, url) => {
+    if (url !== `http://${HOST}/`) event.preventDefault();
+  });
+  win.loadURL(`http://${HOST}/`);
+}
+
+if (!app.requestSingleInstanceLock()) app.exit(0);
+app.on("second-instance", (_event, argv) => {
+  const [win] = BrowserWindow.getAllWindows();
+  if (!win) return;
+  if (win.isMinimized()) win.restore();
+  win.focus();
+  if (argv.includes("--pair")) win.webContents.send("silentpower:open", "pair");
+  if (argv.includes("--reset")) win.webContents.send("silentpower:open", "reset");
+});
+app.on("window-all-closed", () => app.quit());
+app.whenReady().then(() => {
+  server.once("error", (error) => app.quit());
+  server.listen(PORT, "127.0.0.1", createWindow);
+});

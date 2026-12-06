@@ -44,6 +44,23 @@ func postCommand(t *testing.T, handler http.Handler, command SignedCommand) *htt
 	return w
 }
 
+func TestRelayDisabledSkipsConnection(t *testing.T) {
+	elog = stdLogger{}
+	cfg := testConfig()
+	cfg.RelayDisabled = true
+	cfg.RelayURL = "https://relay.invalid"
+	done := make(chan struct{})
+	go func() {
+		runRelay(cfg, nil, nil)
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("disabled relay attempted to stay connected")
+	}
+}
+
 func TestCommandSignatureVector(t *testing.T) {
 	command, err := signCommand(testConfig(), "lock", 1770000000, "AAECAwQFBgcICQoLDA0ODw")
 	if err != nil {

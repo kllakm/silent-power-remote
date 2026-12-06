@@ -35,4 +35,6 @@
 - [x] Prompt updated Android/web users to reinstall over an older PC agent, then scan one upgrade QR; never uninstall or reset pairing
 - [x] Add bounded per-source command rate limits and oversized-request/connection safeguards without affecting normal taps
 - [x] Verify strict signed-command migration, replay rejection, rate limits, firewall scripts and all platform builds
-- [ ] Lightweight shared Windows/Linux Electron settings app for QR pairing, confirmed reset, relay on/off and service status — timing awaiting user choice
+- [x] Include a lightweight shared Windows/Linux Electron settings app in this release: QR pairing, confirmed reset, relay on/off, service status and Donate; remove old pairing/reset shortcuts
+- [x] Add useful desktop extras: local IP/port and Check for updates
+- [x] Package and test the settings app in both Windows and Linux release workflows

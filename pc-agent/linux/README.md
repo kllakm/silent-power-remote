@@ -23,7 +23,13 @@ Shutdown, restart and sleep use systemd. Lock requests all graphical sessions to
 
 Every power command carries HMAC-SHA256 proof made with a fresh per-PC key, a 60-second validity window and a unique nonce. The agent records accepted nonces before execution and rejects replays across LAN, relay and service restarts. The relay only forwards these envelopes and never receives the command key. Local devices are limited to 12 commands per minute and relay delivery to 30 per minute; ordinary taps remain unaffected. Legacy unsigned power commands are rejected.
 
+## Desktop settings app
+
+Open **SilentPower** from your applications menu. It shows service status and local IP/port, displays the pairing QR, confirms pairing resets, toggles the PC's relay connection, and provides Check for updates and Donate buttons. Privileged actions use the normal PolicyKit administrator prompt. The app is bundled locally and loads no remote web content.
+
 ## Pair, update and remove
+
+The desktop app is the normal interface. These terminal commands remain available for advanced use:
 
 ```sh
 sudo /usr/local/lib/silentpower/SilentPowerAgent --pair

@@ -3,7 +3,7 @@ name: Build Windows Agent
 on:
   push:
     branches: [main]
-    paths: ["pc-agent/**", ".github/workflows/build-windows-agent.yml"]
+    paths: ["pc-agent/**", "electron/**", ".github/workflows/build-windows-agent.yml"]
   release:
     types: [published]
   workflow_dispatch:
@@ -49,6 +49,13 @@ jobs:
         run: |
           go mod tidy
           go build -trimpath -ldflags="-s -w -H=windowsgui -X main.webAppURL=$env:WEB_APP_URL -X main.defaultRelay=$env:RELAY_URL" -o SilentPowerAgent.exe .
+
+      - name: Package the offline settings app
+        shell: pwsh
+        run: |
+          $electronVersion = npm view electron version
+          npx -y @electron/packager ../electron SilentPower --platform=win32 --arch=x64 --electron-version="$electronVersion" --icon=assets/SilentPower.ico --out=. --overwrite
+          if (!(Test-Path "SilentPower-win32-x64/SilentPower.exe")) { throw "The settings app was not packaged" }
 
       - name: Install Inno Setup
         run: choco install innosetup -y --no-progress
