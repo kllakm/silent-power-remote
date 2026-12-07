@@ -67,6 +67,21 @@ footer { display: flex; justify-content: space-between; align-items: center; gap
 dialog { width: min(420px, calc(100% - 36px)); background: var(--card); color: var(--foreground); border: 1px solid var(--border); border-radius: 20px; padding: 22px; }
 dialog::backdrop { background: color-mix(in oklab, var(--background) 80%, transparent); }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+@media (min-width: 1200px) {
+  body { display: flex; flex-direction: column; height: 100vh; }
+  main { width: 100%; max-width: none; flex: 1; display: flex; flex-direction: column; padding: 20px 56px 24px; }
+  header img { width: 56px; height: 56px; } h1 { font-size: 30px; } header p { font-size: 14px; }
+  .desktop-grid { flex: 1; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 32px; align-items: stretch; }
+  .settings-column { align-content: start; gap: 20px; }
+  .card { padding: 28px; border-radius: 22px; }
+  h2 { font-size: 17px; } p { font-size: 14px; }
+  .summary span, .summary strong { font-size: 15px; }
+  .pairing-card { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+  .pairing-card > p, .pairing p { max-width: 420px; margin-left: auto; margin-right: auto; }
+  .pairing img { width: min(100%, 320px); padding: 16px; border-radius: 18px; margin: 24px auto 16px; }
+  .pairing-card .primary { max-width: 420px; }
+  footer { margin-top: 20px; }
+}
 @media (max-width: 850px) { main { padding: 22px 24px 16px; } .desktop-grid { gap: 16px; } .card { padding: 16px; } }
 @media (max-width: 640px) { .desktop-grid { grid-template-columns: 1fr; } footer { flex-direction: column; gap: 4px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

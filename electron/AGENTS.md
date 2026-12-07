@@ -10,3 +10,4 @@
 - Generate release-links.json with sync-links.cjs before packaging; src/config/links.ts remains the only editable release URL source.
 - Check stable GitHub releases once per desktop launch in the main process; compare numeric versions and only offer the matching uploaded platform asset from the configured repository. Offline checks must not block service actions, and downloads require a user click.
 - Use the package.json version as the non-release packaging fallback so installed-version update comparisons are accurate in CI artifacts.
+- Settings app scales to fill large/maximised windows via a min-width:1200px layout; the default window size stays unchanged.
