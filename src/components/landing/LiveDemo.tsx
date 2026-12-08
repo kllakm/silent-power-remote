@@ -122,10 +122,11 @@ export function LiveDemo() {
       </div>
 
       {/* Phone */}
-      <div className="mx-auto w-full max-w-[300px]">
+      <div role="group" aria-label="Demo phone" className="mx-auto w-full max-w-[300px]">
         <div className="rounded-[46px] border border-border bg-card p-2.5 shadow-[0_40px_100px_-30px_rgb(0_0_0/0.9)]">
-          <div className="rounded-[38px] bg-background px-4 pb-5 pt-3 min-h-[470px]">
-            <div className="mx-auto mb-5 h-6 w-24 rounded-full bg-black" />
+          <div className="flex aspect-[9/19.5] flex-col overflow-hidden rounded-[38px] bg-background px-4 pt-3">
+            <div className="mx-auto mb-5 h-6 w-24 shrink-0 rounded-full bg-black" />
+            <div role="region" aria-label="Phone demo controls" tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3 [scrollbar-width:none]">
             {view === "list" ? (
               <>
                 <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-border pb-2.5">
@@ -299,6 +300,10 @@ export function LiveDemo() {
                 </div>
               </>
             )}
+            </div>
+            <div className="flex h-5 shrink-0 items-center justify-center">
+              <div className="h-1 w-24 rounded-full bg-foreground/30" />
+            </div>
           </div>
         </div>
       </div>
