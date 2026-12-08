@@ -1,5 +1,10 @@
 # Roadmap
 
+- [x] Add bounded, cancellable in-app Wake feedback shared by PC controls and swipes
+- [x] Add read-only Test connection results with truthful pairing and hardware limits
+- [x] Verify diagnostics and Wake states with tests and the running remote
+- [ ] Verify real PC Wake progress on Android hardware, requires the next APK installed on a paired phone
+
 - [x] Refresh the GitHub README with logo, live badges, safe interface screenshots and current setup/security guidance
 
 - [x] Use Kumalabs in desktop/installer company metadata and verify Windows packaging and agent resources

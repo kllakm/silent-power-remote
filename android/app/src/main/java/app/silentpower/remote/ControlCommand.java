@@ -20,7 +20,7 @@ public final class ControlCommand {
         if (!ControlRules.validAction(action)) throw new IllegalArgumentException("Unknown action.");
         if ("wake".equals(action)) {
             wake(pc);
-            return "Wake signal sent to " + pc.optString("name");
+            return "Wake signal sent to " + pc.optString("name") + ". Startup isn't confirmed. Open SilentPower to check the connection.";
         }
         String commandKey = pc.optString("commandKey", null);
         if (!ControlSigning.validKey(commandKey)) throw new IOException(ControlSigning.UPDATE_MESSAGE);

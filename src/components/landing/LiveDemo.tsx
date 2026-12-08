@@ -27,6 +27,7 @@ const log: Record<string, string> = {
 export function LiveDemo() {
   const [state, setState] = useState<State>("on");
   const [view, setView] = useState<"list" | "detail">("detail");
+  const [tested, setTested] = useState(false);
   const [line, setLine] = useState<{ text: string; ms: number } | null>(null);
   const timers = useRef<number[]>([]);
 
@@ -247,6 +248,18 @@ export function LiveDemo() {
                   >
                     <Zap className="size-3.5" /> Wake PC
                   </button>
+                  {line?.text === log["wake"] && <p role="status" className="mt-2 text-[10px] leading-4 text-muted-foreground">
+                    {state === "restart" ? "Waiting for your PC…" : "PC is online"} · simulated
+                  </p>}
+                </div>
+                <p className="mb-1.5 mt-4 px-1 text-[9px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Connection</p>
+                <div className="rounded-2xl border border-border bg-card p-2.5">
+                  <div className="flex justify-between gap-2 text-[10px]"><span className="text-muted-foreground">Remote control</span><span>{isOff || asleep ? "Unavailable" : "Local network"}</span></div>
+                  <div className="mt-2 flex justify-between gap-2 text-[10px]"><span className="text-muted-foreground">Wake-on-LAN</span><span>Local network</span></div>
+                  <button type="button" onClick={() => setTested((value) => !value)} className="mt-3 w-full rounded-xl bg-secondary py-2.5 text-[11px] font-medium">
+                    {tested ? "Hide results" : "Test connection"}
+                  </button>
+                  {tested && <p role="status" className="mt-2 text-[10px] leading-4 text-muted-foreground">Simulated check: {isOff || asleep ? "PC unavailable. Try Wake PC." : "PC reachable on the local network."} No real commands are sent.</p>}
                 </div>
               </>
             )}

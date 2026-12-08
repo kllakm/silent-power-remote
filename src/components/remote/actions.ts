@@ -1,7 +1,7 @@
 import { Lock, Moon, Power, RotateCcw, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { sendPower, type PairedPC } from "@/lib/pcs";
-import { sendWakeOnLan } from "@/lib/wol";
+import { wakePC } from "@/components/remote/wake-session";
 import type { QuickAction } from "@/lib/settings";
 
 export const ACTION_META: Record<Exclude<QuickAction, "none">, { label: string; icon: typeof Power }> = {
@@ -34,12 +34,7 @@ export async function runAction(pc: PairedPC, action: Exclude<QuickAction, "none
       });
       return;
     }
-    try {
-      await sendWakeOnLan(pc.mac, pc.ip);
-      toast.success(`Wake signal sent to ${pc.name}`);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn't send the wake signal.");
-    }
+    void wakePC(pc);
     return;
   }
   try {

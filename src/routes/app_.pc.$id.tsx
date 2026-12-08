@@ -37,6 +37,8 @@ import { useRemoteSettings } from "@/components/remote/use-settings";
 import { loadPCs, savePCs, type PairedPC, type PowerAction } from "@/lib/pcs";
 import { formatLastSeen, needsConfirm, type QuickAction } from "@/lib/settings";
 import { validCommandKey } from "@/lib/command-auth";
+import { ConnectionDiagnostics } from "@/components/remote/ConnectionDiagnostics";
+import { WakeFeedback, useWakeStatus } from "@/components/remote/WakeFeedback";
 
 export const Route = createFileRoute("/app_/pc/$id")({
   head: () => ({
@@ -71,6 +73,7 @@ function PCDetail() {
   const [removing, setRemoving] = useState(false);
   const { settings, native } = useRemoteSettings();
   const { status, lastSeen } = useStatuses(pc ? [pc] : []);
+  const wake = useWakeStatus(id);
 
   useEffect(() => setPc(loadPCs().find((p) => p.id === id) ?? null), [id]);
 
@@ -204,7 +207,7 @@ function PCDetail() {
             <Button
               variant={native ? "default" : "secondary"}
               className="mt-2.5 h-12 w-full rounded-xl text-[15px]"
-              disabled={busy}
+              disabled={busy || wake?.phase === "sending" || wake?.phase === "waiting"}
               onClick={() => go("wake")}
             >
               <ACTION_META.wake.icon /> Wake PC
@@ -214,6 +217,7 @@ function PCDetail() {
                 </span>
               )}
             </Button>
+            <WakeFeedback id={pc.id} />
           </div>
         </Section>
 
@@ -228,6 +232,7 @@ function PCDetail() {
             label="Wake-on-LAN"
             value={native ? (pc.mac ? "Local network" : "Needs MAC address") : "Android app only"}
           />
+          <ConnectionDiagnostics pc={pc} />
         </Section>
 
         <Section title="Technical information">
