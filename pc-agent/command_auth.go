@@ -170,11 +170,12 @@ func (s *replayStore) claim(command SignedCommand, now time.Time) (bool, error) 
 }
 
 type commandVerifier struct {
-	cfg     *Config
-	execute func(string) error
-	replay  *replayStore
-	limiter *commandLimiter
-	now     func() time.Time
+	executeFrom func(string, string) error
+	cfg         *Config
+	execute     func(string) error
+	replay      *replayStore
+	limiter     *commandLimiter
+	now         func() time.Time
 }
 
 func newCommandVerifier(cfg *Config, execute func(string) error, replayPath string) (*commandVerifier, error) {
@@ -238,12 +239,16 @@ func (v *commandVerifier) verifyAndExecuteFrom(data []byte, source string) (dupl
 	if !v.limiter.allow(source, v.now(), limit) {
 		return false, errRateLimited
 	}
-	return v.verifyAndExecute(data)
+	return v.verifyAndExecuteSource(data, source)
 }
 
 // verifyAndExecute returns duplicate=true when an earlier LAN/relay delivery
 // already accepted the exact command. The durable claim precedes execution.
 func (v *commandVerifier) verifyAndExecute(data []byte) (duplicate bool, err error) {
+	return v.verifyAndExecuteSource(data, "lan")
+}
+
+func (v *commandVerifier) verifyAndExecuteSource(data []byte, source string) (duplicate bool, err error) {
 	if len(data) > maxCommandMessageLen {
 		return false, errors.New("signed command too large")
 	}
@@ -254,6 +259,9 @@ func (v *commandVerifier) verifyAndExecute(data []byte) (duplicate bool, err err
 	duplicate, err = v.verify(command)
 	if err != nil || duplicate {
 		return duplicate, err
+	}
+	if v.executeFrom != nil {
+		return false, v.executeFrom(command.Action, source)
 	}
 	return false, v.execute(command.Action)
 }

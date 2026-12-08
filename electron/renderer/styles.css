@@ -85,3 +85,10 @@ dialog::backdrop { background: color-mix(in oklab, var(--background) 80%, transp
 @media (max-width: 850px) { main { padding: 22px 24px 16px; } .desktop-grid { gap: 16px; } .card { padding: 16px; } }
 @media (max-width: 640px) { .desktop-grid { grid-template-columns: 1fr; } footer { flex-direction: column; gap: 4px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+#history-dialog { width: min(760px, calc(100% - 48px)); max-height: calc(100vh - 72px); overflow-y: auto; }
+#history-note { margin-top: 16px; }
+#history-events { list-style: none; padding: 0; margin: 16px 0; max-height: 48vh; overflow-y: auto; }
+#history-events li { padding: 14px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+#history-events strong { display: block; font-size: 13px; font-weight: 600; }
+#history-events time { display: block; margin: 5px 0; color: var(--muted-foreground); font-size: 12px; }

@@ -25,6 +25,8 @@ function agentPath() {
 async function runAgent(action, relayEnabled) {
   if (actionRunning) throw new Error("Another service action is still running.");
   const args = action === "status" ? ["--status"]
+    : action === "history" ? ["--history"]
+    : action === "clear-history" ? ["--clear-history"]
     : action === "pair" ? ["--pair"]
     : action === "reset" ? ["--reset-pairing"]
     : action === "relay" ? ["--set-relay", relayEnabled ? "on" : "off"]

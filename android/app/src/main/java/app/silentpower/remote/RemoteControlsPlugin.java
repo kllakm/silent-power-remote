@@ -115,4 +115,28 @@ public class RemoteControlsPlugin extends Plugin {
             call.resolve(new JSObject().put("supported", supported));
         });
     }
+    @PluginMethod public void recordActivity(PluginCall call) {
+        storage.execute(() -> {
+            try {
+                ActivityStore.append(getContext(), call.getObject("event"));
+                call.resolve();
+            } catch (Exception error) { call.reject("Couldn't save this activity event."); }
+        });
+    }
+    @PluginMethod public void getActivity(PluginCall call) {
+        storage.execute(() -> {
+            try { call.resolve(new JSObject().put("events", new JSArray(ActivityStore.read(getContext()).toString()))); }
+            catch (Exception error) { call.reject("Couldn't read activity history."); }
+        });
+    }
+    @PluginMethod public void clearActivity(PluginCall call) {
+        storage.execute(() -> {
+            try {
+                String pcId = call.getString("pcId", "");
+                if (pcId.isEmpty()) throw new IllegalArgumentException("Choose a PC.");
+                ActivityStore.clear(getContext(), pcId);
+                call.resolve();
+            } catch (Exception error) { call.reject("Couldn't clear activity history."); }
+        });
+    }
 }

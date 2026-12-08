@@ -8,6 +8,8 @@ param(
 # A switch that yields one item returns a plain string, and string += array
 # concatenates instead of appending; force a string array.
 [string[]]$agentArgs = @(switch ($Action) {
+  "history" { @("--history") }
+  "clear-history" { @("--clear-history") }
   "status" { @("--status") }
   "pair" { @("--pair") }
   "reset" { @("--reset-pairing") }

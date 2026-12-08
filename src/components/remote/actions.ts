@@ -3,8 +3,12 @@ import { toast } from "sonner";
 import { sendPower, type PairedPC } from "@/lib/pcs";
 import { wakePC } from "@/components/remote/wake-session";
 import type { QuickAction } from "@/lib/settings";
+import { recordActivity } from "@/lib/activity";
 
-export const ACTION_META: Record<Exclude<QuickAction, "none">, { label: string; icon: typeof Power }> = {
+export const ACTION_META: Record<
+  Exclude<QuickAction, "none">,
+  { label: string; icon: typeof Power }
+> = {
   wake: { label: "Wake", icon: Zap },
   sleep: { label: "Sleep", icon: Moon },
   shutdown: { label: "Shut Down", icon: Power },
@@ -25,10 +29,17 @@ export async function tapFeedback(enabled: boolean): Promise<void> {
 }
 
 /** Runs an action and reports the outcome with a toast. */
-export async function runAction(pc: PairedPC, action: Exclude<QuickAction, "none">, native: boolean): Promise<void> {
+export async function runAction(
+  pc: PairedPC,
+  action: Exclude<QuickAction, "none">,
+  native: boolean,
+): Promise<void> {
   const label = ACTION_META[action].label;
   if (action === "wake") {
     if (!native) {
+      const detail =
+        "Wake requires the Android app on the PC's local network. No wake packet was sent.";
+      void recordActivity(pc, { action: "wake", kind: "wake_failed", source: "app", detail });
       toast.error("Waking needs the Android app", {
         description: "Browsers can't send the wake signal across your local network.",
       });
@@ -39,8 +50,14 @@ export async function runAction(pc: PairedPC, action: Exclude<QuickAction, "none
   }
   try {
     const via = await sendPower(pc, action);
-    toast.success(`${label} sent to ${pc.name}${via === "cloud" ? " via Cloud" : ""}`);
+    void recordActivity(pc, { action, kind: "request_accepted", source: "app", via });
+    toast.success(`${label} request accepted by ${pc.name}${via === "cloud" ? " via Cloud" : ""}`);
   } catch (e) {
-    toast.error(e instanceof Error && e.message !== "Failed to fetch" ? e.message : `Couldn't reach ${pc.name}.`);
+    const detail =
+      e instanceof Error && e.message !== "Failed to fetch"
+        ? e.message
+        : `Couldn't reach ${pc.name}.`;
+    void recordActivity(pc, { action, kind: "request_rejected", source: "app", detail });
+    toast.error(detail);
   }
 }

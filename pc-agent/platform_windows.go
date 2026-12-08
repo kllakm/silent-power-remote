@@ -48,6 +48,8 @@ func main() {
 	uninstall := flag.Bool("uninstall", false, "stop and remove the service")
 	pair := flag.Bool("pair", false, "show the pairing QR code")
 	resetPair := flag.Bool("reset-pairing", false, "unpair every phone and browser, then show a new QR code")
+	history := flag.Bool("history", false, "return recent local event history as management JSON")
+	clear := flag.Bool("clear-history", false, "clear local event history (administrator required)")
 	status := flag.Bool("status", false, "return service and relay status as JSON")
 	setRelay := flag.String("set-relay", "", "turn relay access on or off and restart the service")
 	flag.StringVar(&managementOutput, "management-output", "", "write management JSON to this file")
@@ -59,6 +61,10 @@ func main() {
 		exitOn(installService())
 	case *uninstall:
 		exitOn(removeService())
+	case *clear:
+		exitOn(clearHistory())
+	case *history:
+		exitOn(writeManagementOutput(false))
 	case *status:
 		exitOn(writeManagementOutput(false))
 	case *setRelay != "":
@@ -87,7 +93,7 @@ func main() {
 		elog = stdLogger{}
 		cfg, err := loadOrCreateConfig()
 		exitOn(err)
-		verifier, err := newCommandVerifier(cfg, executeAction, replayFile)
+		verifier, err := newPowerVerifier(cfg, replayFile)
 		exitOn(err)
 		go runRelay(cfg, nil, verifier)
 		exitOn(serve(cfg, nil, verifier))
@@ -105,7 +111,7 @@ func (a *agent) Execute(_ []string, r <-chan svc.ChangeRequest, s chan<- svc.Sta
 		elog.Error(1, "config: "+err.Error())
 		return true, 1
 	}
-	verifier, err := newCommandVerifier(cfg, executeAction, replayFile)
+	verifier, err := newPowerVerifier(cfg, replayFile)
 	if err != nil {
 		elog.Error(1, "command authentication: "+err.Error())
 		return true, 1
@@ -293,6 +299,7 @@ func resetPairing() error {
 	if err := restartService(); err != nil {
 		return err
 	}
+	recordLocalEvent("pairing_reset", "Pairing reset locally. Previous pairings no longer authorise commands.")
 	return showPairing()
 }
 

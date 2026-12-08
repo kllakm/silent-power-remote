@@ -84,7 +84,12 @@ public class ControlActionActivity extends Activity {
                 JSONObject current = resolve(latest, action);
                 if (current == null) throw new IllegalStateException("The PC was removed. Update this shortcut.");
                 message = ControlCommand.run(latest, current, action);
-            } catch (Exception error) { message = error.getMessage() == null ? "Couldn't send this command." : error.getMessage(); }
+                String via = message.endsWith("via Cloud") ? "cloud" : action.equals("wake") ? null : "lan";
+                ActivityStore.record(this, current, action, action.equals("wake") ? "wake_sent" : "request_accepted", via, null);
+            } catch (Exception error) {
+                message = error.getMessage() == null ? "Couldn't send this command." : error.getMessage();
+                ActivityStore.record(this, pc, action, action.equals("wake") ? "wake_failed" : "request_rejected", null, message);
+            }
             finally { BUSY.remove(id); }
             String outcome = message;
             new Handler(Looper.getMainLooper()).post(() -> {

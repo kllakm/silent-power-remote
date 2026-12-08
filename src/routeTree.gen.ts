@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as AppSettingsRouteImport } from './routes/app_.settings'
 import { Route as AppPcIdRouteImport } from './routes/app_.pc.$id'
+import { Route as AppPcIdActivityRouteImport } from './routes/app_.pc.$id_.activity'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +35,25 @@ const AppPcIdRoute = AppPcIdRouteImport.update({
   path: '/app/pc/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppPcIdActivityRoute = AppPcIdActivityRouteImport.update({
+  id: '/app_/pc/$id_/activity',
+  path: '/app/pc/$id/activity',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app': typeof AppRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/pc/$id': typeof AppPcIdRoute
+  '/app/pc/$id/activity': typeof AppPcIdActivityRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/app': typeof AppRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/pc/$id': typeof AppPcIdRoute
+  '/app/pc/$id/activity': typeof AppPcIdActivityRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +61,21 @@ export interface FileRoutesById {
   '/app': typeof AppRoute
   '/app_/settings': typeof AppSettingsRoute
   '/app_/pc/$id': typeof AppPcIdRoute
+  '/app_/pc/$id_/activity': typeof AppPcIdActivityRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/app' | '/app/settings' | '/app/pc/$id'
+  fullPaths:
+    '/' | '/app' | '/app/settings' | '/app/pc/$id' | '/app/pc/$id/activity'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/app' | '/app/settings' | '/app/pc/$id'
-  id: '__root__' | '/' | '/app' | '/app_/settings' | '/app_/pc/$id'
+  to: '/' | '/app' | '/app/settings' | '/app/pc/$id' | '/app/pc/$id/activity'
+  id:
+    | '__root__'
+    | '/'
+    | '/app'
+    | '/app_/settings'
+    | '/app_/pc/$id'
+    | '/app_/pc/$id_/activity'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +83,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppPcIdRoute: typeof AppPcIdRoute
+  AppPcIdActivityRoute: typeof AppPcIdActivityRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +116,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPcIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app_/pc/$id_/activity': {
+      id: '/app_/pc/$id_/activity'
+      path: '/app/pc/$id/activity'
+      fullPath: '/app/pc/$id/activity'
+      preLoaderRoute: typeof AppPcIdActivityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +131,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppPcIdRoute: AppPcIdRoute,
+  AppPcIdActivityRoute: AppPcIdActivityRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

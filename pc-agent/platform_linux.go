@@ -41,6 +41,8 @@ func main() {
 	uninstall := flag.Bool("uninstall", false, "remove the service, retaining pairing (sudo required)")
 	pair := flag.Bool("pair", false, "print a pairing QR code (sudo required)")
 	reset := flag.Bool("reset-pairing", false, "rotate pairing and restart the service (sudo required)")
+	history := flag.Bool("history", false, "return recent local event history as management JSON")
+	clear := flag.Bool("clear-history", false, "clear local event history (administrator required)")
 	status := flag.Bool("status", false, "return service and relay status as JSON")
 	setRelay := flag.String("set-relay", "", "turn relay access on or off and restart the service")
 	flag.StringVar(&managementOutput, "management-output", "", "write management JSON to this file")
@@ -55,6 +57,10 @@ func main() {
 		exitOn(installService(*noFirewall, *enableFirewall))
 	case *uninstall:
 		exitOn(removeService())
+	case *clear:
+		exitOn(clearHistory())
+	case *history:
+		exitOn(writeManagementOutput(false))
 	case *status:
 		exitOn(writeManagementOutput(false))
 	case *setRelay != "":
@@ -69,7 +75,7 @@ func main() {
 	default:
 		cfg, err := loadOrCreateConfig()
 		exitOn(err)
-		verifier, err := newCommandVerifier(cfg, executeAction, replayFile)
+		verifier, err := newPowerVerifier(cfg, replayFile)
 		exitOn(err)
 		stop := make(chan struct{})
 		signals := make(chan os.Signal, 1)
@@ -200,6 +206,7 @@ func resetPairing() error {
 	if err := systemctl("restart", "silentpower.service"); err != nil {
 		return err
 	}
+	recordLocalEvent("pairing_reset", "Pairing reset locally. Previous pairings no longer authorise commands.")
 	return showPairing()
 }
 

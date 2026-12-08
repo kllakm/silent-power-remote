@@ -35,6 +35,10 @@
           <div><h2>Reset pairing</h2><p>Every phone and browser will lose access. A new QR will be created.</p></div>
           <button id="reset" class="danger">Reset</button>
         </section>
+        <section class="card setting" aria-label="Event history">
+          <div><h2>Event history</h2><p>Review recent requests and action-start failures on this PC.</p></div>
+          <button id="history" class="secondary">View history</button>
+        </section>
         <p class="local-note">Local controls stay available when relay access is off.</p>
       </div>
       <section class="card pairing-card" aria-label="Phone pairing">
@@ -56,6 +60,20 @@
       <h2>Reset every pairing?</h2>
       <p>All phones, browsers, tiles and widgets will stop controlling this PC until you scan the new QR.</p>
       <div class="dialog-actions"><button value="cancel" class="secondary">Cancel</button><button id="confirm-reset-button" value="default" class="danger">Reset pairing</button></div>
+    </form>
+  </dialog>
+  <dialog id="history-dialog" aria-labelledby="history-title">
+    <h2 id="history-title">Event history</h2>
+    <p>Stored only on this PC. Up to 100 recent events are kept. Accepted requests do not confirm that an action completed. This is a best-effort record, not an audit log.</p>
+    <p id="history-note" role="status" aria-live="polite"></p>
+    <ol id="history-events" aria-label="Recent events, newest first"></ol>
+    <div class="dialog-actions"><button id="history-refresh" class="secondary">Refresh</button><button id="history-clear" class="danger">Clear history</button><button id="history-close" class="secondary">Close</button></div>
+  </dialog>
+  <dialog id="confirm-clear-history" aria-labelledby="clear-history-title">
+    <form method="dialog">
+      <h2 id="clear-history-title">Clear event history?</h2>
+      <p>This removes the recent events stored on this PC. It cannot be undone. Pairings and remote access settings stay unchanged. Administrator approval may be required.</p>
+      <div class="dialog-actions"><button value="cancel" class="secondary">Cancel</button><button id="confirm-clear-history-button" class="danger">Clear history</button></div>
     </form>
   </dialog>
   <script src="/app.js"></script>

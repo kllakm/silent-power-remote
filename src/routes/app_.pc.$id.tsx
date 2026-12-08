@@ -1,6 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Copy, MoreVertical, Pencil, ShieldAlert, Trash2 } from "lucide-react";
+import {
+  ChevronRight,
+  Copy,
+  History,
+  MoreVertical,
+  Pencil,
+  ShieldAlert,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,6 +47,7 @@ import { formatLastSeen, needsConfirm, type QuickAction } from "@/lib/settings";
 import { validCommandKey } from "@/lib/command-auth";
 import { ConnectionDiagnostics } from "@/components/remote/ConnectionDiagnostics";
 import { WakeFeedback, useWakeStatus } from "@/components/remote/WakeFeedback";
+import { clearActivity } from "@/lib/activity";
 
 export const Route = createFileRoute("/app_/pc/$id")({
   head: () => ({
@@ -160,7 +169,8 @@ function PCDetail() {
           <div className="min-w-0 flex-1">
             <p className="truncate text-lg font-semibold">{pc.name}</p>
             <p className="text-xs text-muted-foreground">
-              {pc.os === "linux" ? "Linux" : "Windows"} · last seen {formatLastSeen(lastSeen[pc.id]).toLowerCase()}
+              {pc.os === "linux" ? "Linux" : "Windows"} · last seen{" "}
+              {formatLastSeen(lastSeen[pc.id]).toLowerCase()}
             </p>
           </div>
           <StatusPill conn={conn} />
@@ -173,14 +183,20 @@ function PCDetail() {
               <h2 className="text-sm font-semibold">Security update needed</h2>
             </div>
             <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-6 text-muted-foreground">
-              <li>Install the latest SilentPower agent on this PC over the current version. Do not uninstall or reset pairing.</li>
+              <li>
+                Install the latest SilentPower agent on this PC over the current version. Do not
+                uninstall or reset pairing.
+              </li>
               <li>On the PC, choose Pair a Phone, then scan its new QR code here.</li>
             </ol>
             <p className="mt-3 text-xs leading-5 text-muted-foreground">
-              This keeps the same PC, settings, Quick Settings tiles and widgets. The fresh key prevents the relay from creating commands.
+              This keeps the same PC, settings, Quick Settings tiles and widgets. The fresh key
+              prevents the relay from creating commands.
             </p>
             <Button asChild className="mt-4 w-full rounded-xl">
-              <Link to="/app" search={{ scan: true }}>Scan upgrade QR</Link>
+              <Link to="/app" search={{ scan: true }}>
+                Scan upgrade QR
+              </Link>
             </Button>
           </section>
         )}
@@ -219,6 +235,23 @@ function PCDetail() {
             </Button>
             <WakeFeedback id={pc.id} />
           </div>
+        </Section>
+
+        <Section title="Activity">
+          <Link
+            to="/app/pc/$id/activity"
+            params={{ id: pc.id }}
+            className="flex min-h-16 items-center gap-3 px-4 py-3 transition-colors hover:bg-secondary/60"
+          >
+            <History className="size-5 shrink-0 text-muted-foreground" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium">View event history</span>
+              <span className="mt-0.5 block text-xs text-muted-foreground">
+                Requests and connectivity saved on this device
+              </span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+          </Link>
         </Section>
 
         <Section title="Connection">
@@ -287,6 +320,7 @@ function PCDetail() {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
+                void clearActivity(pc.id);
                 savePCs(loadPCs().filter((p) => p.id !== pc.id));
                 navigate({ to: "/app" });
               }}

@@ -10,7 +10,7 @@ async function stageWindowsHelper(source, directory) {
 }
 
 function windowsActionNeedsElevation(action) {
-  return action === "reset" || action === "relay";
+  return action === "reset" || action === "relay" || action === "clear-history";
 }
 
 function actionErrorMessage(error) {

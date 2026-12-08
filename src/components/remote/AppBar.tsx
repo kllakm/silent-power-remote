@@ -7,10 +7,12 @@ import { registerAndroidBack } from "@/lib/android-back";
 export function AppBar({
   title,
   back,
+  pcId,
   actions,
 }: {
   title: ReactNode;
   back?: boolean;
+  pcId?: string;
   actions?: ReactNode;
 }) {
   const navigate = useNavigate();
@@ -18,7 +20,14 @@ export function AppBar({
   useEffect(() => {
     let active = true;
     let cleanup: (() => void) | undefined;
-    void registerAndroidBack(back ? () => navigate({ to: "/app", replace: true }) : undefined)
+    void registerAndroidBack(
+      back
+        ? () => {
+            if (pcId) void navigate({ to: "/app/pc/$id", params: { id: pcId }, replace: true });
+            else void navigate({ to: "/app", replace: true });
+          }
+        : undefined,
+    )
       .then((dispose) => {
         if (active) cleanup = dispose;
         else dispose();
@@ -28,19 +37,30 @@ export function AppBar({
       active = false;
       cleanup?.();
     };
-  }, [back, navigate]);
+  }, [back, navigate, pcId]);
 
   return (
     <header className="sticky top-0 z-20 border-b border-border bg-card/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
       <div className="mx-auto grid h-16 max-w-xl grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-2 px-2">
         {back ? (
-          <Link
-            to="/app"
-            aria-label="Back"
-            className="grid size-12 place-items-center rounded-full hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            <ChevronLeft className="size-5" />
-          </Link>
+          pcId ? (
+            <Link
+              to="/app/pc/$id"
+              params={{ id: pcId }}
+              aria-label="Back"
+              className="grid size-12 place-items-center rounded-full hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <ChevronLeft className="size-5" />
+            </Link>
+          ) : (
+            <Link
+              to="/app"
+              aria-label="Back"
+              className="grid size-12 place-items-center rounded-full hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <ChevronLeft className="size-5" />
+            </Link>
+          )
         ) : (
           <span
             aria-hidden="true"

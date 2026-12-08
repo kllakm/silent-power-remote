@@ -219,16 +219,7 @@ func validAction(a string) bool {
 // executeAction runs a power action. Shutdown/restart/sleep are delayed briefly
 // so the caller gets its response before the machine goes down.
 func executeAction(action string) error {
-	if action == "lock" {
-		return lockSession()
-	}
-	go func() {
-		time.Sleep(500 * time.Millisecond)
-		if err := doPower(action); err != nil {
-			elog.Error(2, action+": "+err.Error())
-		}
-	}()
-	return nil
+	return executeActionFrom(action, "lan")
 }
 
 // ---------- cloud relay ----------
@@ -353,15 +344,17 @@ func pairingURL(cfg *Config) string {
 }
 
 type managementStatus struct {
-	Name           string `json:"name"`
-	ID             string `json:"id"`
-	OS             string `json:"os"`
-	IP             string `json:"ip"`
-	Port           int    `json:"port"`
-	ServiceRunning bool   `json:"serviceRunning"`
-	RelayEnabled   bool   `json:"relayEnabled"`
-	PairingURL     string `json:"pairingUrl,omitempty"`
-	QRPNG          string `json:"qrPng,omitempty"`
+	Events             []historyEvent `json:"events"`
+	HistoryUnavailable bool           `json:"historyUnavailable,omitempty"`
+	Name               string         `json:"name"`
+	ID                 string         `json:"id"`
+	OS                 string         `json:"os"`
+	IP                 string         `json:"ip"`
+	Port               int            `json:"port"`
+	ServiceRunning     bool           `json:"serviceRunning"`
+	RelayEnabled       bool           `json:"relayEnabled"`
+	PairingURL         string         `json:"pairingUrl,omitempty"`
+	QRPNG              string         `json:"qrPng,omitempty"`
 }
 
 func writeManagementOutput(includePairing bool) error {
@@ -370,6 +363,8 @@ func writeManagementOutput(includePairing bool) error {
 		return err
 	}
 	status := managementStatus{Name: cfg.Name, ID: cfg.ID, OS: agentOS, IP: cfg.IP, Port: cfg.Port, ServiceRunning: serviceRunning(), RelayEnabled: !cfg.RelayDisabled}
+	status.Events, err = readHistory(configDir)
+	status.HistoryUnavailable = err != nil
 	if includePairing {
 		link := pairingURL(cfg)
 		png, err := qrcode.Encode(link, qrcode.Medium, 320)
@@ -397,12 +392,20 @@ func setRelayEnabled(enabled bool) error {
 	if err != nil {
 		return err
 	}
+	changed := cfg.RelayDisabled == enabled
 	cfg.RelayDisabled = !enabled
 	if err := saveConfig(cfg); err != nil {
 		return err
 	}
 	if err := restartAgentService(); err != nil {
 		return err
+	}
+	if changed {
+		if enabled {
+			recordLocalEvent("relay_changed", "Relay remote access enabled locally.")
+		} else {
+			recordLocalEvent("relay_changed", "Relay remote access disabled locally.")
+		}
 	}
 	return writeManagementOutput(false)
 }
