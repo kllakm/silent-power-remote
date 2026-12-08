@@ -64,3 +64,7 @@
 - [x] Add useful desktop extras: local IP/port and Check for updates
 - [x] Package and test the settings app in both Windows and Linux release workflows
 - [x] Landing page security section: signed commands, relay-blind signing, automatic firewall and rate limits
+
+- [ ] Add per-PC remote event history with accepted, rejected and reachability states, local persistence and Clear
+- [ ] Add PC-side event history to Windows/Linux settings if confirmed, stored locally with truthful command outcomes
+- [ ] Verify activity history across web, Android and desktop, including no false shutdown confirmation
