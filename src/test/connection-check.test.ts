@@ -4,14 +4,18 @@ import { DEFAULT_SETTINGS, saveSettings } from "@/lib/settings";
 import { RELAY_URL } from "@/config/links";
 import type { PairedPC } from "@/lib/pcs";
 
-const platform = vi.hoisted(() => ({ native: false }));
+const platform = vi.hoisted(() => ({ native: false, discover: vi.fn(async (_pc: PairedPC) => false) }));
 vi.mock("@/lib/platform", () => ({ isNative: async () => platform.native }));
+vi.mock("@/lib/pcs", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/pcs")>();
+  return { ...actual, discoverLocalAddress: platform.discover };
+});
 const pc: PairedPC = { id: "demo-pc", name: "Demo PC", ip: "192.168.1.20", port: 8765, mac: "AA:BB:CC:DD:EE:FF", token: "fictional-token", commandKey: "00".repeat(32) };
 const request = vi.fn<typeof fetch>();
 const reply = (data: unknown) => new Response(JSON.stringify(data));
 
 describe("safe connection diagnostics", () => {
-  beforeEach(() => { localStorage.clear(); platform.native = false; request.mockReset(); vi.stubGlobal("fetch", request); });
+  beforeEach(() => { localStorage.clear(); platform.native = false; platform.discover.mockReset().mockResolvedValue(false); request.mockReset(); vi.stubGlobal("fetch", request); });
   afterEach(() => { vi.unstubAllGlobals(); });
 
   it("uses only read-only relay status in browsers, ignoring stored local-only preferences", async () => {
@@ -92,7 +96,7 @@ describe("safe connection diagnostics", () => {
 });
 
 describe("Wake reachability probes", () => {
-  beforeEach(() => { localStorage.clear(); platform.native = true; request.mockReset(); vi.stubGlobal("fetch", request); });
+  beforeEach(() => { localStorage.clear(); platform.native = true; platform.discover.mockReset().mockResolvedValue(false); request.mockReset(); vi.stubGlobal("fetch", request); });
   afterEach(() => { vi.unstubAllGlobals(); });
   it("only confirms the matching local PC", async () => {
     request.mockResolvedValue(reply({ ok: true, id: pc.id, protocol: 2 }));
@@ -108,6 +112,16 @@ describe("Wake reachability probes", () => {
   it("uses permitted relay presence when LAN is unavailable", async () => {
     request.mockRejectedValueOnce(new Error("LAN unavailable")).mockResolvedValueOnce(reply({ online: true }));
     expect(await probePC(pc)).toEqual({ online: true, mode: "cloud" });
+  });
+  it("retries a discovered local address before considering the relay", async () => {
+    platform.discover.mockImplementation(async (candidate) => {
+      candidate.ip = "192.168.1.42";
+      return true;
+    });
+    request.mockRejectedValueOnce(new Error("Old address unavailable")).mockResolvedValueOnce(reply({ ok: true, id: pc.id, protocol: 2 }));
+    expect(await probePC({ ...pc })).toEqual({ online: true, mode: "lan" });
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(request.mock.calls[1]?.[0]).toBe("http://192.168.1.42:8765/ping");
   });
   it("does not start a request after cancellation", async () => {
     const controller = new AbortController(); controller.abort();

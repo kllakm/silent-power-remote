@@ -167,6 +167,11 @@ func apiHandler(verifier *commandVerifier) http.Handler {
 }
 
 func serve(cfg *Config, stop <-chan struct{}, verifier *commandVerifier) error {
+	go func() {
+		if err := serveDiscovery(cfg, stop); err != nil {
+			elog.Error(1, "local discovery: "+err.Error())
+		}
+	}()
 	srv := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
 		Handler:           apiHandler(verifier),

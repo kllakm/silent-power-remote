@@ -1,18 +1,18 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
-import { ping, sendPower, type PairedPC } from "@/lib/pcs";
+import { ping, savePCs, sendPower, type PairedPC } from "@/lib/pcs";
 import { DEFAULT_SETTINGS, saveSettings } from "@/lib/settings";
 import { RELAY_URL } from "@/config/links";
 
 // The local-only switch only exists in the Android app, so the tests that exercise it
 // have to say they are running there; the browser path always keeps the relay.
-const mocks = vi.hoisted(() => ({ native: false }));
+const mocks = vi.hoisted(() => ({ native: false, platform: "web", discover: vi.fn(async () => ({})) }));
 
 vi.mock("@capacitor/core", () => ({
   Capacitor: {
     isNativePlatform: () => mocks.native,
-    getPlatform: () => "web",
+    getPlatform: () => mocks.platform,
   },
-  registerPlugin: () => ({}),
+  registerPlugin: () => ({ discover: mocks.discover }),
 }));
 
 const pc: PairedPC = { id: "test-device", name: "Test PC", ip: "192.168.1.20", port: 8765, token: "fictional-test-token", commandKey: "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f", mac: "AA:BB:CC:DD:EE:FF" };
@@ -23,6 +23,8 @@ describe("relay preference across status and commands", () => {
     localStorage.clear();
     request.mockReset();
     mocks.native = true;
+    mocks.platform = "web";
+    mocks.discover.mockReset().mockResolvedValue({});
     vi.stubGlobal("fetch", request);
   });
   afterEach(() => { vi.unstubAllGlobals(); });
@@ -76,6 +78,24 @@ describe("relay preference across status and commands", () => {
     const lanBody = JSON.parse(String(request.mock.calls[0]?.[1]?.body)) as Record<string, unknown>;
     const relayBody = JSON.parse(String(request.mock.calls[1]?.[1]?.body)) as { command: Record<string, unknown> };
     expect(relayBody.command).toEqual(lanBody);
+  });
+
+  it("uses a verified discovered address and retries the same signed command before relay", async () => {
+    const discoveredPc = { ...pc, id: "sp2_abc", commandKey: "ab".repeat(32) };
+    savePCs([discoveredPc]);
+    mocks.platform = "android";
+    const { createHmac } = await import("node:crypto");
+    const ts = Math.floor(Date.now() / 1000);
+    const nonce = "AAECAwQFBgcICQoLDA0ODw";
+    const sig = createHmac("sha256", Buffer.from(discoveredPc.commandKey, "hex")).update(`SilentPower-discovery-v1\nsp2_abc\n192.168.86.42\n8765\n${ts}\n${nonce}`).digest("base64url");
+    mocks.discover.mockResolvedValue({ address: { v: 1, ip: "192.168.86.42", port: 8765, ts, nonce, sig } });
+    request.mockRejectedValueOnce(new Error("Old address unavailable")).mockResolvedValueOnce(new Response(null, { status: 200 }));
+    expect(await sendPower({ ...discoveredPc }, "sleep")).toBe("lan");
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(request.mock.calls[1]?.[0]).toBe("http://192.168.86.42:8765/v2/power");
+    const firstBody = JSON.parse(String(request.mock.calls[0]?.[1]?.body)) as Record<string, unknown>;
+    const retryBody = JSON.parse(String(request.mock.calls[1]?.[1]?.body)) as Record<string, unknown>;
+    expect(retryBody).toEqual(firstBody);
   });
 
   it("marks a relay 500 as unconfirmed because the command may already be delivered", async () => {

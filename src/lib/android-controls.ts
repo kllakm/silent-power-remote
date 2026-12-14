@@ -30,6 +30,7 @@ interface NativeControls {
   recordActivity(options: { event: ActivityEvent }): Promise<void>;
   getActivity(): Promise<{ events: ActivityEvent[] }>;
   clearActivity(options: { pcId: string }): Promise<void>;
+  discover(options: { pc: ReturnType<typeof loadPCs>[number] }): Promise<{ address?: unknown }>;
 }
 let controls: NativeControls | undefined;
 
@@ -51,6 +52,7 @@ export async function androidControls(): Promise<NativeControls | null> {
       recordActivity: (options) => plugin.recordActivity(options),
       getActivity: () => plugin.getActivity(),
       clearActivity: (options) => plugin.clearActivity(options),
+      discover: (options) => plugin.discover(options),
     };
   }
   return controls;

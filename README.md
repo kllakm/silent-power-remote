@@ -53,7 +53,7 @@ Manage pairing, check the service and choose whether your PC accepts relay acces
 | | |
 | --- | --- |
 | **Scan to pair** | No typing IP addresses, finding MAC addresses or setting up accounts. Pair more than one PC or phone. |
-| **Local first on Android** | Try the PC directly over Wi-Fi, then use the relay when allowed. The HTTPS web remote uses the relay. |
+| **Local first on Android** | Try the PC directly, find a changed address with signed local discovery, then retry locally. The relay is used only after those local paths fail. The HTTPS web remote uses the relay. |
 | **Control away from home** | An outbound PC connection to a lightweight Cloudflare relay, with no router port forwarding. |
 | **Your connection, your choice** | Disable relay fallback on Android, or disable relay access for the PC in its desktop settings. |
 | **Wake-on-LAN** | Wake a supported PC from Android on the PC's local network. Hardware/firmware support is required. |
@@ -122,7 +122,7 @@ Security is designed to stay behind the scenes, not add setup steps.
 
 - **Authenticated actions.** Each power command carries HMAC-SHA256 proof from a fresh per-PC signing key, a 60-second timestamp window and a unique nonce. The agent durably rejects replayed commands.
 - **The relay cannot sign commands.** It routes requests using a pairing token, but never receives the independent signing key. That key is shared with paired devices through the private QR/link.
-- **Automatic local-subnet firewall rules.** Windows limits access to local subnets on Private/Domain networks. Linux manages supported active firewalls. Never forward port **8765** from the internet.
+- **Automatic local-subnet firewall rules.** Windows limits TCP commands and signed UDP discovery to local subnets on Private/Domain networks. Linux manages supported active firewalls. Never forward port **8765** from the internet.
 - **Flood safeguards.** Command rate limits, request-size limits and WebSocket limits reduce abuse without changing normal use.
 - **Device-local pairings.** No account or cloud database. Android keeps an AES-GCM, Keystore-encrypted, backup-disabled private snapshot for native tiles/widgets. Removing a PC invalidates its shortcuts.
 - **Revoke access in one place.** **Reset pairing** rotates the credentials and removes access from every paired phone and browser. Use it if a QR/link leaks or a device is lost.
@@ -133,8 +133,10 @@ This is not a promise of zero risk. LAN traffic uses plain HTTP, and a compromis
 <summary><strong>Connection paths and relay registration</strong></summary>
 
 ```text
-Android remote ── LAN first ──────────────────────► PC agent :8765
-       │                                            │
+Android remote ── saved LAN address ──────────────► PC agent :8765
+       │
+       ├── signed UDP discovery + LAN retry ───────► PC agent :8765/udp
+       │
        └── relay fallback, when allowed ──► Relay ◄──┘ outbound WebSocket
                                               ▲
 HTTPS web remote ── relay only ─────────────────┘
@@ -144,7 +146,9 @@ Android Wake-on-LAN ── local UDP broadcast ──────► PC network 
 
 Android's **Settings → Connection → Relay fallback** controls this phone's use of the relay, including tiles and widgets. It does not disconnect the agent. The PC desktop app's **Relay remote access** switch disables the agent's outbound relay connection. The HTTPS browser remote cannot reach a PC's plain-HTTP address and never offers the local-only switch.
 
-The same signed envelope is reused for LAN-to-relay fallback. A local success means the PC accepted the request; a relay success means the request was forwarded, without claiming PC acceptance or completion. Transport and server errors are treated as uncertain because delivery may already have happened.
+When the saved address fails, Android broadcasts only the public PC ID and a random nonce over local UDP. The PC replies with its current address, signed with the pairing key and bound to that nonce. The phone verifies the signature, saves the address and retries locally. No pairing token or signing key is broadcast. Local discovery works with relay fallback turned off, provided the PC has the updated app and the network permits local broadcasts.
+
+The same signed command envelope is reused for local retry and LAN-to-relay fallback, so a repeated delivery cannot execute the action twice. A local success means the PC accepted the request; a relay success means the request was forwarded, without claiming PC acceptance or completion. Transport and server errors are treated as uncertain because delivery may already have happened.
 
 Relay online status requires a recent PC heartbeat. Abandoned connections expire after 70 seconds of silence, so a powered-off PC is not left looking online indefinitely.
 

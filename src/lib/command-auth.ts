@@ -62,6 +62,8 @@ export interface AddressReport {
   port: number;
   ts: number;
   sig: string;
+  /** Present only in a local discovery response, binding it to one random request. */
+  nonce?: string;
 }
 
 const IPV4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
@@ -83,8 +85,10 @@ export async function verifyAddressReport(
   const port = r["port"];
   const ts = r["ts"];
   const sig = r["sig"];
+  const nonce = r["nonce"];
   if (typeof port !== "number" || !Number.isInteger(port) || port < 1 || port > 65535) return null;
   if (typeof ts !== "number" || !Number.isSafeInteger(ts) || typeof sig !== "string") return null;
+  if (nonce !== undefined && (typeof nonce !== "string" || !/^[A-Za-z0-9_-]{21}[AQgw]$/.test(nonce))) return null;
   const now = Math.floor(nowMs / 1000);
   if (ts > now + 120 || now - ts > ADDRESS_REPORT_MAX_AGE_S) return null;
   if (!pc.id || /[\r\n]/.test(pc.id)) return null;
@@ -93,7 +97,9 @@ export async function verifyAddressReport(
     keyBytes[i] = Number.parseInt(pc.commandKey.slice(i * 2, i * 2 + 2), 16);
   }
   const key = await globalThis.crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const text = `SilentPower-address-v1\n${pc.id}\n${r["ip"]}\n${port}\n${ts}`;
+  const text = nonce === undefined
+    ? `SilentPower-address-v1\n${pc.id}\n${r["ip"]}\n${port}\n${ts}`
+    : `SilentPower-discovery-v1\n${pc.id}\n${r["ip"]}\n${port}\n${ts}\n${nonce}`;
   const expected = bytesToBase64Url(new Uint8Array(await globalThis.crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text))));
   if (expected.length !== sig.length) return null;
   let diff = 0;

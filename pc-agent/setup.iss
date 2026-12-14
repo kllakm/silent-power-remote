@@ -36,9 +36,11 @@ Type: files; Name: "{autoprograms}\SilentPower - Reset Pairing.lnk"
 Name: "{autoprograms}\SilentPower"; Filename: "{app}\Settings\SilentPower.exe"; IconFilename: "{app}\SilentPower.ico"; Comment: "Pair phones and manage PC remote access"
 
 [Run]
-; Allow TCP 8765 only from local subnets on private/domain networks, and only to this executable
+; Allow commands and signed local discovery only from local subnets on private/domain networks
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""SilentPower Agent"""; Flags: runhidden waituntilterminated
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""SilentPower Discovery"""; Flags: runhidden waituntilterminated
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""SilentPower Agent"" dir=in action=allow protocol=TCP localport=8765 remoteip=localsubnet profile=private,domain program=""{app}\SilentPowerAgent.exe"" enable=yes edge=no"; Flags: runhidden waituntilterminated
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""SilentPower Discovery"" dir=in action=allow protocol=UDP localport=8765 remoteip=localsubnet profile=private,domain program=""{app}\SilentPowerAgent.exe"" enable=yes edge=no"; Flags: runhidden waituntilterminated
 ; Enable Wake on Magic Packet on every physical adapter that supports it
 Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""Get-NetAdapter -Physical | ForEach-Object {{ Set-NetAdapterAdvancedProperty -Name $_.Name -DisplayName 'Wake on Magic Packet' -DisplayValue 'Enabled' -ErrorAction SilentlyContinue; Enable-NetAdapterPowerManagement -Name $_.Name -WakeOnMagicPacket -ErrorAction SilentlyContinue; powercfg /deviceenablewake $_.InterfaceDescription 2>$null }"""; Flags: runhidden waituntilterminated
 ; Install and start the service
@@ -49,6 +51,7 @@ Filename: "{app}\Settings\SilentPower.exe"; Parameters: "--pair"; Flags: nowait 
 [UninstallRun]
 Filename: "{app}\SilentPowerAgent.exe"; Parameters: "--uninstall"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveService"
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""SilentPower Agent"""; Flags: runhidden waituntilterminated; RunOnceId: "RemoveFirewall"
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""SilentPower Discovery"""; Flags: runhidden waituntilterminated; RunOnceId: "RemoveDiscoveryFirewall"
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{commonappdata}\SilentPowerAgent"

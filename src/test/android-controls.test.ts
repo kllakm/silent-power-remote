@@ -3,21 +3,23 @@ import { androidControls, syncAndroidControls } from "@/lib/android-controls";
 import { RELAY_URL } from "@/config/links";
 import { DEFAULT_SETTINGS } from "@/lib/settings";
 
-const mock = vi.hoisted(() => ({ platform: "android", sync: vi.fn(async () => undefined) }));
+const mock = vi.hoisted(() => ({ platform: "android", sync: vi.fn(async () => undefined), discover: vi.fn(async () => ({})) }));
 vi.mock("@capacitor/core", () => ({
   Capacitor: { getPlatform: () => mock.platform },
   registerPlugin: () =>
     new Proxy(
-      { sync: mock.sync },
+      { sync: mock.sync, discover: mock.discover },
       {
-        get: (target, property) =>
-          property === "sync"
-            ? target.sync
-            : property === "then"
-              ? () => {
-                  throw new Error("Native proxies must not be promise-assimilated");
-                }
-              : vi.fn(),
+        get: (target, property) => {
+          if (property === "sync") return target.sync;
+          if (property === "discover") return target.discover;
+          if (property === "then") {
+            return () => {
+              throw new Error("Native proxies must not be promise-assimilated");
+            };
+          }
+          return vi.fn();
+        },
       },
     ),
 }));
@@ -25,12 +27,18 @@ describe("Android control snapshot", () => {
   beforeEach(() => {
     localStorage.clear();
     mock.sync.mockClear();
+    mock.discover.mockClear();
     mock.platform = "android";
   });
   it("returns a plain facade, not a thenable Capacitor proxy", async () => {
     const controls = await androidControls();
     expect(controls).not.toBeNull();
     expect(Reflect.get(controls ?? {}, "then")).toBeUndefined();
+  });
+  it("exposes local discovery without returning a native proxy", async () => {
+    const controls = await androidControls();
+    await controls?.discover({ pc: { id: "test-device", name: "Test PC", ip: "192.168.1.20", port: 8765, token: "fictional-test-token", mac: "AA:BB:CC:DD:EE:FF" } });
+    expect(mock.discover).toHaveBeenCalledTimes(1);
   });
   it("keeps browser users out of native shortcut storage", async () => {
     mock.platform = "web";

@@ -37,6 +37,15 @@ public class ControlSigningTest {
     @Test(expected = IllegalArgumentException.class) public void nonceMustBeUnpadded16Bytes() {
         ControlSigning.canonical("sp2_test", "lock", 1770000000L, NONCE + "==");
     }
+    @Test public void localDiscoveryMatchesThePcVectorAndRejectsReplays() {
+        String key = "abababababababababababababababababababababababababababababababab";
+        String sig = "2DC7gzy6PgGb_CruTc72zKcXvbLFWPPo1Thqtkl1vxs";
+        String nonce = "AAECAwQFBgcICQoLDA0ODw";
+        assertTrue(ControlSigning.verifyDiscovery(key, "sp2_abc", "192.168.86.42", 8765, 1700000000L, nonce, sig, 1700000000L));
+        assertFalse(ControlSigning.verifyDiscovery(key, "sp2_abc", "192.168.86.66", 8765, 1700000000L, nonce, sig, 1700000000L));
+        assertFalse(ControlSigning.verifyDiscovery(key, "sp2_abc", "192.168.86.42", 8765, 1700000000L, "BAECAwQFBgcICQoLDA0ODw", sig, 1700000000L));
+        assertFalse(ControlSigning.verifyDiscovery(key, "sp2_abc", "192.168.86.42", 8765, 1700000000L, "bad", sig, 1700000000L));
+    }
     @Test public void addressReportsMatchThePcVector() {
         String key = "abababababababababababababababababababababababababababababababab";
         String sig = "2d6SRrmSQuqxz6NzwBs0lmCoHId__4tv9yFeN8ALUSU";

@@ -16,8 +16,14 @@ describe("shared in-app Wake feedback", () => {
     await wakePC(pc);
     expect(mocks.send).toHaveBeenCalledExactlyOnceWith(pc.mac, pc.ip);
     expect(mocks.observe).toHaveBeenCalledTimes(1);
+    expect(mocks.loading).not.toHaveBeenCalled();
     expect(getWakeStatus(pc.id)?.phase).toBe("online");
     expect(JSON.parse(localStorage.getItem("pc_last_seen") ?? "{}")[pc.id]).toBeGreaterThan(0);
+  });
+  it("keeps sending and waiting progress on the screen without loading popups", async () => {
+    await wakePC(pc);
+    expect(mocks.loading).not.toHaveBeenCalled();
+    expect(mocks.success).toHaveBeenCalled();
   });
   it("prevents duplicate packets while waiting", async () => {
     let finish: (value: string) => void = () => {};

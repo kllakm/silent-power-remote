@@ -2,7 +2,7 @@ import { RELAY_URL } from "@/config/links";
 import { validCommandKey } from "@/lib/command-auth";
 import { isNative } from "@/lib/platform";
 import { loadSettings } from "@/lib/settings";
-import { normalizeMac, type PairedPC, type PingResult } from "@/lib/pcs";
+import { discoverLocalAddress, normalizeMac, type PairedPC, type PingResult } from "@/lib/pcs";
 
 export interface ConnectionCheck {
   label: string;
@@ -38,7 +38,13 @@ export async function probePC(pc: PairedPC, signal?: AbortSignal): Promise<PingR
     try {
       const data = await localStatus(pc, signal);
       if (data["id"] === pc.id && data["ok"] === true) return { online: true, mode: "lan" };
-    } catch { /* try permitted relay */ }
+    } catch { /* try local discovery */ }
+    if (!signal?.aborted && (await discoverLocalAddress(pc, signal))) {
+      try {
+        const data = await localStatus(pc, signal);
+        if (data["id"] === pc.id && data["ok"] === true) return { online: true, mode: "lan" };
+      } catch { /* relay is the last resort */ }
+    }
   }
   if (signal?.aborted || (native && !loadSettings().relayEnabled)) return { online: false, mode: "offline" };
   try {
@@ -53,16 +59,18 @@ export async function testConnection(pc: PairedPC, signal?: AbortSignal): Promis
   const native = await isNative();
   const checks: ConnectionCheck[] = [];
   if (native) {
-    try {
-      const data = await localStatus(pc, signal);
-      if (data["id"] !== pc.id || data["ok"] !== true) {
-        checks.push({ label: "Local network", state: "failed", detail: "This address did not identify your paired PC. Open its settings app and scan the current QR code to refresh the address." });
-      } else {
-        checks.push({ label: "Local network", state: "passed", detail: "Your paired PC's agent responded on the local network." });
-        if (data["protocol"] !== 2) checks.push({ label: "PC agent", state: "warning", detail: "Update the PC agent over your existing installation, then scan its new QR code. Do not uninstall or reset pairing." });
-      }
-    } catch {
-      checks.push({ label: "Local network", state: "warning", detail: "No response. The PC may be asleep, off, on another network, or using a different address. Check that its service is running." });
+    let data: Record<string, unknown> | null = null;
+    try { data = await localStatus(pc, signal); } catch { /* try local discovery */ }
+    if ((!data || data["id"] !== pc.id || data["ok"] !== true) && !signal?.aborted && (await discoverLocalAddress(pc, signal))) {
+      try { data = await localStatus(pc, signal); } catch { data = null; }
+    }
+    if (!data) {
+      checks.push({ label: "Local network", state: "warning", detail: "No response after trying the saved address and local discovery. The PC may be asleep, off, on another network, or using an older PC app without discovery." });
+    } else if (data["id"] !== pc.id || data["ok"] !== true) {
+      checks.push({ label: "Local network", state: "failed", detail: "This address did not identify your paired PC. Open its settings app and scan the current QR code to refresh the address." });
+    } else {
+      checks.push({ label: "Local network", state: "passed", detail: "Your paired PC's agent responded on the local network." });
+      if (data["protocol"] !== 2) checks.push({ label: "PC agent", state: "warning", detail: "Update the PC agent over your existing installation, then scan its new QR code. Do not uninstall or reset pairing." });
     }
   } else {
     checks.push({ label: "Local network", state: "skipped", detail: "The web remote uses the relay. Direct local checks require the Android app." });

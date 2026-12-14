@@ -38,6 +38,18 @@ public final class ControlSigning {
 
     /** Verifies a PC-signed LAN address relayed by the cloud; returns false for anything untrusted. */
     public static boolean verifyAddress(String hex, String deviceId, String ip, int port, long ts, String sig, long nowSeconds) {
+        return verifyAddressSignature(hex, deviceId, ip, port, ts, null, sig, nowSeconds);
+    }
+
+    /** A discovery response also authenticates the request's random nonce, preventing replayed old addresses. */
+    public static boolean verifyDiscovery(String hex, String deviceId, String ip, int port, long ts, String nonce, String sig, long nowSeconds) {
+        try {
+            if (nonce == null || !nonce.matches("[A-Za-z0-9_-]{21}[AQgw]") || Base64.getUrlDecoder().decode(nonce).length != 16) return false;
+        } catch (Exception error) { return false; }
+        return verifyAddressSignature(hex, deviceId, ip, port, ts, nonce, sig, nowSeconds);
+    }
+
+    private static boolean verifyAddressSignature(String hex, String deviceId, String ip, int port, long ts, String nonce, String sig, long nowSeconds) {
         try {
             if (!validKey(hex) || sig == null || deviceId == null || deviceId.isEmpty() || deviceId.contains("\n") || deviceId.contains("\r")) return false;
             if (!ControlRules.validIp(ip) || port < 1 || port > 65535) return false;
@@ -46,7 +58,10 @@ public final class ControlSigning {
             for (int i = 0; i < key.length; i++) key[i] = (byte) Integer.parseInt(hex.substring(i * 2, i * 2 + 2), 16);
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(key, "HmacSHA256"));
-            byte[] expected = mac.doFinal(("SilentPower-address-v1\n" + deviceId + "\n" + ip + "\n" + port + "\n" + ts).getBytes(StandardCharsets.UTF_8));
+            String canonical = nonce == null
+                ? "SilentPower-address-v1\n" + deviceId + "\n" + ip + "\n" + port + "\n" + ts
+                : "SilentPower-discovery-v1\n" + deviceId + "\n" + ip + "\n" + port + "\n" + ts + "\n" + nonce;
+            byte[] expected = mac.doFinal(canonical.getBytes(StandardCharsets.UTF_8));
             return java.security.MessageDigest.isEqual(Base64.getUrlEncoder().withoutPadding().encodeToString(expected).getBytes(StandardCharsets.UTF_8), sig.getBytes(StandardCharsets.UTF_8));
         } catch (Exception error) { return false; }
     }

@@ -41,4 +41,5 @@ public class ControlRulesTest {
         assertFalse(ControlRules.validIp("attacker.example"));
     }
     @Test public void nativeLanUsesTheSame1500msDeadlineAsTheRemote() { assertEquals(1500, ControlRules.LAN_TIMEOUT_MS); }
+    @Test public void discoveryIsBoundedBeforeRelayFallback() { assertEquals(1200, ControlRules.DISCOVERY_TIMEOUT_MS); }
 }

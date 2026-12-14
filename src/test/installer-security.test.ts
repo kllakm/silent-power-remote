@@ -39,4 +39,12 @@ describe("Windows installer firewall", () => {
     expect(run).toContain('add rule name=""SilentPower Agent""');
     expect(uninstall).toContain('delete rule name=""SilentPower Agent""');
   });
+
+  it("opens UDP only for signed local discovery with the same subnet and profile limits", () => {
+    const run = setup.split("[Run]")[1]?.split("[UninstallRun]")[0] ?? "";
+    const uninstall = setup.split("[UninstallRun]")[1] ?? "";
+    expect(run).toContain('add rule name=""SilentPower Discovery""');
+    expect(run).toMatch(/SilentPower Discovery[^\n]*protocol=UDP[^\n]*localport=8765[^\n]*remoteip=localsubnet[^\n]*profile=private,domain/);
+    expect(uninstall).toContain('delete rule name=""SilentPower Discovery""');
+  });
 });

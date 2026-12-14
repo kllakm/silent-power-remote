@@ -4,6 +4,7 @@ package app.silentpower.remote;
 public final class ControlRules {
     public static final String[] ACTIONS = {"wake", "sleep", "shutdown", "restart", "lock"};
     public static final int LAN_TIMEOUT_MS = 1500;
+    public static final int DISCOVERY_TIMEOUT_MS = 1200;
     public static final int RELAY_TIMEOUT_MS = 6000;
     private ControlRules() {}
     public static void requireRelayEnabled(boolean enabled) throws java.io.IOException {

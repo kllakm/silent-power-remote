@@ -34,13 +34,11 @@ export async function wakePC(pc: PairedPC): Promise<void> {
   const controller = new AbortController();
   active.set(pc.id, controller);
   const toastId = `wake-${pc.id}`;
-  const stop = { label: "Stop checking", onClick: () => stopWakeCheck(pc.id) };
   report(pc.id, {
     phase: "sending",
     title: "Sending wake signal…",
     detail: "Sending a local-network wake packet.",
   });
-  toast.loading(`Sending wake signal to ${pc.name}…`, { id: toastId });
   let sent = false;
   try {
     await sendWakeOnLan(pc.mac, pc.ip);
@@ -51,11 +49,6 @@ export async function wakePC(pc: PairedPC): Promise<void> {
       title: "Waiting for your PC…",
       detail:
         "Wake signal sent. Checking for up to one minute. This does not guarantee the PC will start.",
-    });
-    toast.loading(`Waiting for ${pc.name}…`, {
-      id: toastId,
-      description: "Wake signal sent. Checking for up to one minute.",
-      action: stop,
     });
     const outcome = await observeWake(pc, { signal: controller.signal });
     if (outcome === "online") {

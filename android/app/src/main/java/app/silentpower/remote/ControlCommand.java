@@ -47,7 +47,16 @@ public final class ControlCommand {
         if (!ControlRules.validIp(ip) || port < 1 || port > 65535) throw new IllegalArgumentException("Pair this PC again to update its address.");
         Integer response = null;
         try { response = post(new URL("http://" + ip + ":" + port + "/v2/power"), envelope.toString(), ControlRules.LAN_TIMEOUT_MS); }
-        catch (IOException ignored) { /* transport failure only: fall back */ }
+        catch (IOException ignored) { /* transport failure only: try every local path first */ }
+        if (response == null) {
+            JSONObject discovered = LocalDiscovery.discover(pc);
+            if (discovered != null && applyAddressReport(pc, discovered)) {
+                // Reuse the exact signed envelope. Durable replay protection turns a
+                // repeated delivery into an acknowledgement without executing twice.
+                try { response = post(new URL("http://" + pc.optString("ip") + ":" + pc.optInt("port") + "/v2/power"), envelope.toString(), ControlRules.LAN_TIMEOUT_MS); }
+                catch (IOException ignored) { /* relay is the last resort */ }
+            }
+        }
         if (response != null) {
             check(response, false);
             return ControlRules.label(action) + " sent to " + pc.optString("name");
@@ -67,14 +76,24 @@ public final class ControlCommand {
     }
     /** The local attempt already failed; adopt the PC's signed new address so the next tap goes local. */
     static boolean applyAddress(JSONObject pc, String reply) {
+        try { return applyAddressReport(pc, new JSONObject(reply).optJSONObject("address")); }
+        catch (Exception error) { return false; }
+    }
+    static boolean applyAddressReport(JSONObject pc, JSONObject address) {
+        return applyAddressReport(pc, address, System.currentTimeMillis() / 1000L);
+    }
+    static boolean applyAddressReport(JSONObject pc, JSONObject address, long now) {
         try {
-            JSONObject address = new JSONObject(reply).optJSONObject("address");
             if (address == null || address.optInt("v") != 1) return false;
             String ip = address.optString("ip");
             int port = address.optInt("port");
-            if (!ControlSigning.verifyAddress(pc.optString("commandKey", null), pc.optString("id"), ip, port,
-                    address.optLong("ts", -1), address.optString("sig", null), System.currentTimeMillis() / 1000L)) return false;
-            if (ip.equals(pc.optString("ip")) && port == pc.optInt("port")) return false;
+            long ts = address.optLong("ts", -1);
+            String sig = address.optString("sig", null);
+            String nonce = address.optString("nonce", null);
+            boolean verified = nonce == null
+                ? ControlSigning.verifyAddress(pc.optString("commandKey", null), pc.optString("id"), ip, port, ts, sig, now)
+                : ControlSigning.verifyDiscovery(pc.optString("commandKey", null), pc.optString("id"), ip, port, ts, nonce, sig, now);
+            if (!verified || (ip.equals(pc.optString("ip")) && port == pc.optInt("port"))) return false;
             pc.put("ip", ip).put("port", port);
             return true;
         } catch (Exception error) { return false; }

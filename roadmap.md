@@ -1,7 +1,11 @@
 # Roadmap
 
-## Parked (later)
-- [ ] Local discovery: when the saved address fails, broadcast a signed "where is this PC" on the LAN so address updates work with the relay off; parked by the user for a future release
+## Current
+- [x] Add signed local broadcast discovery and retry on Android before any relay fallback, including native controls
+- [x] Open only local-subnet UDP discovery access in the Windows/Linux installers
+- [x] Remove Wake sending/waiting popups while retaining inline progress and final outcomes
+- [x] Run all 159 app tests, Go tests/vet, Windows test compilation and 21 native JVM tests; real Wi-Fi/IP-change verification remains with the user's hardware
+- [ ] Verify a real IP change and UDP broadcast between the updated PC app and Android phone; requires the user's hardware and next release
 
 - [x] Diagnose the GitHub Android APK build failure as dependency resolution before compilation; verified the same dependencies resolve locally and no build configuration changed
 - [ ] Re-run failed GitHub Android job 49299161605 and confirm the APK artifact; requires the user to retry the GitHub run

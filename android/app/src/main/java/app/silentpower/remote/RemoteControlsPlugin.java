@@ -115,6 +115,14 @@ public class RemoteControlsPlugin extends Plugin {
             call.resolve(new JSObject().put("supported", supported));
         });
     }
+    @PluginMethod public void discover(PluginCall call) {
+        storage.execute(() -> {
+            try {
+                JSONObject report = LocalDiscovery.discover(call.getObject("pc"));
+                call.resolve(report == null ? new JSObject() : new JSObject().put("address", report));
+            } catch (Exception error) { call.reject("Couldn't search the local network."); }
+        });
+    }
     @PluginMethod public void recordActivity(PluginCall call) {
         storage.execute(() -> {
             try {

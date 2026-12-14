@@ -58,19 +58,24 @@ func TestUFWFirewallLifecycle(t *testing.T) {
 		t.Fatalf("configure: %q, %v", message, err)
 	}
 	manifest, err := readFirewallManifest()
-	if err != nil || len(manifest.Rules) != 2 {
+	if err != nil || len(manifest.Rules) != 4 {
 		t.Fatalf("manifest: %+v, %v", manifest, err)
 	}
+	protocols := map[string]bool{}
 	for _, rule := range manifest.Rules {
 		if rule.Backend != "ufw" || rule.Port != 8765 || !rule.Runtime {
 			t.Fatalf("unexpected rule: %+v", rule)
 		}
+		protocols[rule.Protocol] = true
+	}
+	if !protocols["tcp"] || !protocols["udp"] {
+		t.Fatalf("missing command or discovery protocol: %+v", protocols)
 	}
 	if _, err := configureFirewall(8765, false, false); err != nil {
 		t.Fatal(err)
 	}
 	manifest, _ = readFirewallManifest()
-	if len(manifest.Rules) != 2 {
+	if len(manifest.Rules) != 4 {
 		t.Fatal("repeat install duplicated owned rules")
 	}
 	if err := removeOwnedFirewallRules(); err != nil {
@@ -122,7 +127,7 @@ func TestFirewallOptOutPersistsAndCanBeReenabled(t *testing.T) {
 		t.Fatal(err)
 	}
 	manifest, _ := readFirewallManifest()
-	if manifest.Disabled || len(manifest.Rules) != 2 {
+	if manifest.Disabled || len(manifest.Rules) != 4 {
 		t.Fatalf("explicit re-enable failed: %+v", manifest)
 	}
 }
@@ -144,14 +149,14 @@ func TestFirewalldUsesRuntimeAndPermanentZoneRules(t *testing.T) {
 		t.Fatal(err)
 	}
 	manifest, _ := readFirewallManifest()
-	if len(manifest.Rules) != 2 {
+	if len(manifest.Rules) != 4 {
 		t.Fatalf("rules: %+v", manifest.Rules)
 	}
 	for _, rule := range manifest.Rules {
 		if rule.Zone != "home" || !rule.Runtime || !rule.Permanent || rule.Port != 9876 {
 			t.Fatalf("unexpected firewalld rule: %+v", rule)
 		}
-		if got := firewalldRichRule(rule); got != `rule family="ipv4" source address="`+rule.Prefix+`" port port="9876" protocol="tcp" accept` {
+		if got := firewalldRichRule(rule); got != `rule family="ipv4" source address="`+rule.Prefix+`" port port="9876" protocol="`+rule.Protocol+`" accept` {
 			t.Fatalf("invalid rich rule quoting: %s", got)
 		}
 	}
@@ -182,7 +187,7 @@ func TestFailedFirewallCleanupKeepsOwnership(t *testing.T) {
 		t.Fatal("deletion failure was ignored")
 	}
 	manifest, _ := readFirewallManifest()
-	if len(manifest.Rules) != 2 {
+	if len(manifest.Rules) != 4 {
 		t.Fatalf("surviving rules were forgotten: %+v", manifest.Rules)
 	}
 }

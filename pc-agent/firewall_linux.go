@@ -27,6 +27,7 @@ type firewallRule struct {
 	Zone      string `json:"zone,omitempty"`
 	Prefix    string `json:"prefix"`
 	Port      int    `json:"port"`
+	Protocol  string `json:"protocol,omitempty"`
 	Runtime   bool   `json:"runtime,omitempty"`
 	Permanent bool   `json:"permanent,omitempty"`
 }
@@ -110,16 +111,23 @@ func writeFirewallManifest(manifest firewallManifest) error {
 	return os.WriteFile(firewallState, data, 0o600)
 }
 
+func firewallProtocol(rule firewallRule) string {
+	if rule.Protocol == "udp" {
+		return "udp"
+	}
+	return "tcp"
+}
+
 func ufwArgs(rule firewallRule, remove bool) []string {
 	args := []string{}
 	if remove {
 		args = append(args, "delete")
 	}
-	return append(args, "allow", "proto", "tcp", "from", rule.Prefix, "to", "any", "port", fmt.Sprint(rule.Port), "comment", firewallComment)
+	return append(args, "allow", "proto", firewallProtocol(rule), "from", rule.Prefix, "to", "any", "port", fmt.Sprint(rule.Port), "comment", firewallComment)
 }
 
 func firewalldRichRule(rule firewallRule) string {
-	return fmt.Sprintf(`rule family="ipv4" source address="%s" port port="%d" protocol="tcp" accept`, rule.Prefix, rule.Port)
+	return fmt.Sprintf(`rule family="ipv4" source address="%s" port port="%d" protocol="%s" accept`, rule.Prefix, rule.Port, firewallProtocol(rule))
 }
 
 func firewalldArgs(rule firewallRule, remove, permanent bool) []string {
@@ -252,33 +260,35 @@ func configureFirewall(port int, noFirewall, enableFirewall bool) (string, error
 	}
 	manifest.Rules = nil
 	for _, prefix := range prefixes {
-		rule := firewallRule{Backend: backend, Prefix: prefix.Prefix, Port: port, Zone: defaultZone}
-		if backend == "firewalld" {
-			if zone, zoneErr := firewallCommand("firewall-cmd", "--get-zone-of-interface="+prefix.Interface); zoneErr == nil && zone != "" && zone != "no zone" {
-				rule.Zone = zone
+		for _, protocol := range []string{"tcp", "udp"} {
+			rule := firewallRule{Backend: backend, Prefix: prefix.Prefix, Port: port, Protocol: protocol, Zone: defaultZone}
+			if backend == "firewalld" {
+				if zone, zoneErr := firewallCommand("firewall-cmd", "--get-zone-of-interface="+prefix.Interface); zoneErr == nil && zone != "" && zone != "no zone" {
+					rule.Zone = zone
+				}
 			}
-		}
-		output, ruleErr := runFirewallRule(rule, false, false)
-		if ruleErr != nil {
-			_ = writeFirewallManifest(manifest)
-			return "", fmt.Errorf("add firewall rule for %s: %w", prefix.Prefix, ruleErr)
-		}
-		rule.Runtime = !alreadyPresent(output)
-		if rule.Runtime {
-			manifest.Rules = append(manifest.Rules, rule)
-		}
-		if backend == "firewalld" {
-			output, ruleErr = runFirewallRule(rule, false, true)
+			output, ruleErr := runFirewallRule(rule, false, false)
 			if ruleErr != nil {
 				_ = writeFirewallManifest(manifest)
-				return "", fmt.Errorf("persist firewall rule for %s: %w", prefix.Prefix, ruleErr)
+				return "", fmt.Errorf("add firewall rule for %s: %w", prefix.Prefix, ruleErr)
 			}
-			rule.Permanent = !alreadyPresent(output)
-			if rule.Permanent {
-				if rule.Runtime {
-					manifest.Rules[len(manifest.Rules)-1].Permanent = true
-				} else {
-					manifest.Rules = append(manifest.Rules, rule)
+			rule.Runtime = !alreadyPresent(output)
+			if rule.Runtime {
+				manifest.Rules = append(manifest.Rules, rule)
+			}
+			if backend == "firewalld" {
+				output, ruleErr = runFirewallRule(rule, false, true)
+				if ruleErr != nil {
+					_ = writeFirewallManifest(manifest)
+					return "", fmt.Errorf("persist firewall rule for %s: %w", prefix.Prefix, ruleErr)
+				}
+				rule.Permanent = !alreadyPresent(output)
+				if rule.Permanent {
+					if rule.Runtime {
+						manifest.Rules[len(manifest.Rules)-1].Permanent = true
+					} else {
+						manifest.Rules = append(manifest.Rules, rule)
+					}
 				}
 			}
 		}
@@ -286,5 +296,5 @@ func configureFirewall(port int, noFirewall, enableFirewall bool) (string, error
 	if err := writeFirewallManifest(manifest); err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("Allowed TCP %d from connected local subnets using %s.", port, backend), nil
+	return fmt.Sprintf("Allowed TCP commands and UDP discovery on %d from connected local subnets using %s.", port, backend), nil
 }

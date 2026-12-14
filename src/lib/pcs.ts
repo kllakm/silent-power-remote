@@ -144,8 +144,8 @@ async function relayAllowed(): Promise<boolean> {
 }
 
 /**
- * Called only after the local attempt failed and the relay answered: if the PC's signed
- * report shows a new LAN address, save it so the next attempt goes local again.
+ * Called only after the saved local address failed and discovery or the relay answered:
+ * if the PC's signed report shows a new LAN address, save it so the next attempt goes local again.
  * Returns true when the saved address changed.
  */
 export async function applyAddressReport(pc: PairedPC, report: unknown): Promise<boolean> {
@@ -160,13 +160,38 @@ export async function applyAddressReport(pc: PairedPC, report: unknown): Promise
   return true;
 }
 
-/** LAN first; relay fallback is opt-in through the saved setting (on by default). */
+/**
+ * Android-only local discovery. The native side broadcasts only the public PC ID
+ * and a random nonce; both native and web layers verify the signed response.
+ */
+export async function discoverLocalAddress(pc: PairedPC, signal?: AbortSignal): Promise<boolean> {
+  if (signal?.aborted || !(await isNative())) return false;
+  try {
+    const { androidControls } = await import("@/lib/android-controls");
+    const controls = await androidControls();
+    if (!controls || signal?.aborted) return false;
+    const result = await controls.discover({ pc });
+    return !signal?.aborted && result.address ? applyAddressReport(pc, result.address) : false;
+  } catch {
+    return false;
+  }
+}
+
+/** Direct LAN, signed local discovery and retry, then optional relay fallback. */
 export async function ping(pc: PairedPC): Promise<PingResult> {
   try {
     const res = await fetchWithTimeout(`${base(pc)}/ping`);
     if (res.ok) return { online: true, mode: "lan" };
   } catch {
-    /* fall through to relay */
+    /* try local discovery before relay */
+  }
+  if (await discoverLocalAddress(pc)) {
+    try {
+      const res = await fetchWithTimeout(`${base(pc)}/ping`);
+      if (res.ok) return { online: true, mode: "lan" };
+    } catch {
+      /* relay is the last resort */
+    }
   }
   if (!(await relayAllowed())) return { online: false, mode: "offline" };
   try {
@@ -197,6 +222,18 @@ export async function sendPower(pc: PairedPC, action: PowerAction): Promise<"lan
     });
   } catch {
     lanRes = null; // The request may have been delivered despite the missing response.
+  }
+  if (!lanRes && (await discoverLocalAddress(pc))) {
+    try {
+      // The exact same nonce makes this retry safe if the first request was delivered.
+      lanRes = await fetchWithTimeout(`${base(pc)}/v2/power`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+      });
+    } catch {
+      lanRes = null;
+    }
   }
   if (lanRes) {
     if (lanRes.status === 404 || lanRes.status === 410)
