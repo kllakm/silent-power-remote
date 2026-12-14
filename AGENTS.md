@@ -50,7 +50,7 @@ use the editor.
 - Wake-on-LAN sends to 255.255.255.255 and the PC's /24 subnet broadcast, succeeding if any send works — global broadcast alone is unreliable on some Android networks.
 
 - Scope remote touch sizing to `.remote-app`, with `.remote-menu` / `.remote-dialog` on Radix portals, so Android and web share accessible controls without changing the landing page.
-- Every remote AppBar registers native Back: secondary screens return to the PC list, and the list calls Capacitor App.exitApp, because the default WebView Back handler does not finish the activity at its root; browser navigation remains unchanged.
+- Every remote AppBar resolves one destination for its chevron and native Back: swipe settings returns to Settings, PC history to its PC, other secondary screens to the list; the list exits Android at its root. This keeps visible and system navigation consistent.
 - Apply remote Dark/Light/System tokens after hydration at the document root for portals; reset to dark on marketing pages so appearance preferences never restyle the landing page.
 - Android-only route transitions use TanStack view transitions with a reduced-motion-aware fallback; browser navigation stays unanimated.
 - Native controls share four TileService slots and two RemoteViews widget providers; pass only assignment references in intents, re-read pairing/settings before commands, and use a non-exported native activity for confirmation/status rather than background activity trampolines.
@@ -61,3 +61,6 @@ use the editor.
 
 - Release workflows build only from published GitHub releases (plus manual dispatch and main-branch CI), never from tag pushes, so one release starts exactly one run per platform; they check out the release tag explicitly so all platform assets match it. Linux ships an x86-64 tarball with an embedded systemd unit and root-only pairing; its installer owns active UFW/firewalld connected-subnet rules with a `--no-firewall` opt-out. Missing OS fields remain Windows for existing pairings.
 - The Android update banner compares the installed APK version with GitHub's latest release tag (versionName comes from the tag), dismissing per version; the web remote never shows it.
+
+- Share swipe reveal icons, labels and semantic colours through `SwipePreview.tsx` for actual rows and settings previews; the picker edits a draft until Done so dismissing it preserves the saved choice.
+- BottomNav provides PCs and Settings on main remote screens; keep content above its safe-area inset and retain native Back independently.

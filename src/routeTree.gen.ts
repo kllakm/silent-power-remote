@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as AppSettingsRouteImport } from './routes/app_.settings'
 import { Route as AppPcIdRouteImport } from './routes/app_.pc.$id'
+import { Route as AppSettingsSwipeRouteImport } from './routes/app_.settings_.swipe'
 import { Route as AppPcIdActivityRouteImport } from './routes/app_.pc.$id_.activity'
 
 const IndexRoute = IndexRouteImport.update({
@@ -35,6 +36,11 @@ const AppPcIdRoute = AppPcIdRouteImport.update({
   path: '/app/pc/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppSettingsSwipeRoute = AppSettingsSwipeRouteImport.update({
+  id: '/app_/settings_/swipe',
+  path: '/app/settings/swipe',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppPcIdActivityRoute = AppPcIdActivityRouteImport.update({
   id: '/app_/pc/$id_/activity',
   path: '/app/pc/$id/activity',
@@ -46,6 +52,7 @@ export interface FileRoutesByFullPath {
   '/app': typeof AppRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/pc/$id': typeof AppPcIdRoute
+  '/app/settings/swipe': typeof AppSettingsSwipeRoute
   '/app/pc/$id/activity': typeof AppPcIdActivityRoute
 }
 export interface FileRoutesByTo {
@@ -53,6 +60,7 @@ export interface FileRoutesByTo {
   '/app': typeof AppRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/pc/$id': typeof AppPcIdRoute
+  '/app/settings/swipe': typeof AppSettingsSwipeRoute
   '/app/pc/$id/activity': typeof AppPcIdActivityRoute
 }
 export interface FileRoutesById {
@@ -61,20 +69,33 @@ export interface FileRoutesById {
   '/app': typeof AppRoute
   '/app_/settings': typeof AppSettingsRoute
   '/app_/pc/$id': typeof AppPcIdRoute
+  '/app_/settings_/swipe': typeof AppSettingsSwipeRoute
   '/app_/pc/$id_/activity': typeof AppPcIdActivityRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/app' | '/app/settings' | '/app/pc/$id' | '/app/pc/$id/activity'
+    | '/'
+    | '/app'
+    | '/app/settings'
+    | '/app/pc/$id'
+    | '/app/settings/swipe'
+    | '/app/pc/$id/activity'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/app' | '/app/settings' | '/app/pc/$id' | '/app/pc/$id/activity'
+  to:
+    | '/'
+    | '/app'
+    | '/app/settings'
+    | '/app/pc/$id'
+    | '/app/settings/swipe'
+    | '/app/pc/$id/activity'
   id:
     | '__root__'
     | '/'
     | '/app'
     | '/app_/settings'
     | '/app_/pc/$id'
+    | '/app_/settings_/swipe'
     | '/app_/pc/$id_/activity'
   fileRoutesById: FileRoutesById
 }
@@ -83,6 +104,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppPcIdRoute: typeof AppPcIdRoute
+  AppSettingsSwipeRoute: typeof AppSettingsSwipeRoute
   AppPcIdActivityRoute: typeof AppPcIdActivityRoute
 }
 
@@ -116,6 +138,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPcIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app_/settings_/swipe': {
+      id: '/app_/settings_/swipe'
+      path: '/app/settings/swipe'
+      fullPath: '/app/settings/swipe'
+      preLoaderRoute: typeof AppSettingsSwipeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app_/pc/$id_/activity': {
       id: '/app_/pc/$id_/activity'
       path: '/app/pc/$id/activity'
@@ -131,6 +160,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppPcIdRoute: AppPcIdRoute,
+  AppSettingsSwipeRoute: AppSettingsSwipeRoute,
   AppPcIdActivityRoute: AppPcIdActivityRoute,
 }
 export const routeTree = rootRouteImport

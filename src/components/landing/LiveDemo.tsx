@@ -68,7 +68,7 @@ export function LiveDemo() {
       <div>
         <div className="relative mx-auto max-w-2xl">
           <div className="rounded-[18px] border border-border bg-card p-2.5 shadow-[0_40px_120px_-40px_rgb(0_0_0/0.9)]">
-            <div className="relative aspect-[16/10] overflow-hidden rounded-[10px] bg-black">
+            <div className="relative aspect-[16/10] overflow-hidden rounded-[10px] bg-background">
               {state !== "off" && (
                 <div
                   className={`absolute inset-0 origin-center ${state === "shutdown" ? "animate-collapse" : ""}`}
@@ -125,181 +125,202 @@ export function LiveDemo() {
       <div role="group" aria-label="Demo phone" className="mx-auto w-full max-w-[300px]">
         <div className="rounded-[46px] border border-border bg-card p-2.5 shadow-[0_40px_100px_-30px_rgb(0_0_0/0.9)]">
           <div className="flex aspect-[9/19.5] flex-col overflow-hidden rounded-[38px] bg-background px-4 pt-3">
-            <div className="mx-auto mb-5 h-6 w-24 shrink-0 rounded-full bg-black" />
-            <div role="region" aria-label="Phone demo controls" tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3 [scrollbar-width:none]">
-            {view === "list" ? (
-              <>
-                <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-border pb-2.5">
-                  <span className="grid size-6 place-items-center rounded-md border border-border bg-background">
-                    <Power className="size-3" />
-                  </span>
-                  <p className="text-[13px] font-semibold tracking-tight">SilentPower</p>
-                  <span className="flex gap-2.5 text-muted-foreground">
-                    <Plus className="size-4" />
-                    <Settings className="size-4" />
-                  </span>
-                </div>
-                <div className="mt-3 flex gap-1 text-[10px] font-medium">
-                  <span className="rounded-full bg-primary px-2.5 py-1 text-primary-foreground">
-                    All 2
-                  </span>
-                  <span className="rounded-full bg-secondary px-2.5 py-1 text-muted-foreground">
-                    Online {isOff ? 0 : 1}
-                  </span>
-                  <span className="rounded-full bg-secondary px-2.5 py-1 text-muted-foreground">
-                    Offline {isOff ? 2 : 1}
-                  </span>
-                </div>
-                <div className="mt-3 space-y-2">
-                  {[
-                    {
-                      name: "Studio PC",
-                      dot: `${isOff ? "bg-destructive" : asleep ? "bg-amber" : "bg-success"}`,
-                      status: isOff ? "Offline" : asleep ? "Asleep" : "Online",
-                      seen: isOff ? "1 min ago" : "now",
-                      open: true,
-                    },
-                    {
-                      name: "Office",
-                      dot: "bg-destructive",
-                      status: "Offline",
-                      seen: "2 h ago",
-                      open: false,
-                    },
-                  ].map((r) => (
-                    <button
-                      key={r.name}
-                      type="button"
-                      onClick={() => r.open && setView("detail")}
-                      className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 rounded-2xl border border-border bg-card p-2.5 text-left transition-transform active:scale-[0.98]"
-                    >
-                      <span className="grid size-8 place-items-center rounded-lg bg-secondary">
-                        <WindowsLogo className="size-3.5" />
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block truncate text-[12px] font-semibold">{r.name}</span>
-                        <span className="block text-[9px] text-muted-foreground">
-                          Last seen {r.seen}
-                        </span>
-                      </span>
-                      <span className="flex items-center gap-1 text-[9px] text-muted-foreground">
-                        <span className={`size-1.5 rounded-full ${r.dot}`} />
-                        {r.status}
-                        <ChevronRight className="size-3" />
-                      </span>
-                    </button>
-                  ))}
-                </div>
-                <p className="mt-4 text-center text-[9px] text-muted-foreground">
-                  Swipe a PC for quick actions · tap to open
-                </p>
-              </>
-            ) : (
-              <>
-                <div className="grid grid-cols-[1.5rem_minmax(0,1fr)_1.5rem] items-center border-b border-border pb-2.5">
-                  <button type="button" aria-label="Back to PCs" onClick={() => setView("list")}>
-                    <ChevronLeft className="size-4 text-muted-foreground" />
-                  </button>
-                  <p className="text-center text-[13px] font-semibold tracking-tight">Studio PC</p>
-                  <MoreVertical className="size-4 justify-self-end text-muted-foreground" />
-                </div>
-                <div className="mt-3 rounded-2xl border border-border bg-card p-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="grid size-9 place-items-center rounded-xl bg-secondary">
-                      <WindowsLogo className="size-4" />
+            <div className="mx-auto mb-5 h-6 w-24 shrink-0 rounded-full bg-background" />
+            <div
+              role="region"
+              aria-label="Phone demo controls"
+              tabIndex={0}
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3 [scrollbar-width:none]"
+            >
+              {view === "list" ? (
+                <>
+                  <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-border pb-2.5">
+                    <span className="grid size-6 place-items-center rounded-md border border-border bg-background">
+                      <Power className="size-3" />
                     </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold">Studio PC</p>
-                      <p className="text-[10px] text-muted-foreground">
-                        Windows · last seen {isOff ? "1 min ago" : "now"}
-                      </p>
-                    </div>
-                    <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                      <span
-                        className={`size-1.5 rounded-full ${isOff ? "bg-destructive" : asleep ? "bg-amber" : "bg-success"}`}
-                      />
-                      {isOff ? "Offline" : asleep ? "Asleep" : "Online"}
+                    <p className="text-[13px] font-semibold tracking-tight">SilentPower</p>
+                    <span className="flex gap-2.5 text-muted-foreground">
+                      <Plus className="size-4" />
+                      <Settings className="size-4" />
                     </span>
                   </div>
-                </div>
-                <p className="mb-1.5 mt-4 px-1 text-[9px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                  Controls
-                </p>
-                <div className="rounded-2xl border border-border bg-card p-2.5">
-                  <div className="grid grid-cols-2 gap-2">
-                    {buttons.map((b) => (
+                  <div className="mt-3 flex gap-1 text-[10px] font-medium">
+                    <span className="rounded-full bg-primary px-2.5 py-1 text-primary-foreground">
+                      All 2
+                    </span>
+                    <span className="rounded-full bg-secondary px-2.5 py-1 text-muted-foreground">
+                      Online {isOff ? 0 : 1}
+                    </span>
+                    <span className="rounded-full bg-secondary px-2.5 py-1 text-muted-foreground">
+                      Offline {isOff ? 2 : 1}
+                    </span>
+                  </div>
+                  <div className="mt-3 space-y-2">
+                    {[
+                      {
+                        name: "Studio PC",
+                        dot: `${isOff ? "bg-destructive" : asleep ? "bg-amber" : "bg-success"}`,
+                        status: isOff ? "Offline" : asleep ? "Asleep" : "Online",
+                        seen: isOff ? "1 min ago" : "now",
+                        open: true,
+                      },
+                      {
+                        name: "Office",
+                        dot: "bg-destructive",
+                        status: "Offline",
+                        seen: "2 h ago",
+                        open: false,
+                      },
+                    ].map((r) => (
                       <button
-                        key={b.a}
+                        key={r.name}
                         type="button"
-                        disabled={isOff}
-                        onClick={() => fire(b.a)}
-                        className={`flex flex-col items-center gap-1.5 rounded-2xl bg-secondary py-3.5 text-[11px] font-medium transition-[transform,background-color] active:scale-95 enabled:hover:bg-accent disabled:opacity-35 ${
-                          b.a === "shutdown" ? "text-destructive" : ""
-                        }`}
+                        onClick={() => r.open && setView("detail")}
+                        className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 rounded-2xl border border-border bg-card p-2.5 text-left transition-transform active:scale-[0.98]"
                       >
-                        <b.icon className="size-4" />
-                        {b.label}
+                        <span className="grid size-8 place-items-center rounded-lg bg-secondary">
+                          <WindowsLogo className="size-3.5" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-[12px] font-semibold">{r.name}</span>
+                          <span className="block text-[9px] text-muted-foreground">
+                            Last seen {r.seen}
+                          </span>
+                        </span>
+                        <span className="flex items-center gap-1 text-[9px] text-muted-foreground">
+                          <span className={`size-1.5 rounded-full ${r.dot}`} />
+                          {r.status}
+                          <ChevronRight className="size-3" />
+                        </span>
                       </button>
                     ))}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => fire("wake")}
-                    disabled={!isOff && !asleep}
-                    className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-2xl bg-primary py-3 text-[12px] font-semibold text-primary-foreground transition-[transform,opacity] active:scale-95 disabled:opacity-35"
-                  >
-                    <Zap className="size-3.5" /> Wake PC
-                  </button>
-                  {line?.text === log["wake"] && (
-                    <p role="status" className="mt-2 text-[10px] leading-4 text-muted-foreground">
-                      {state === "restart" ? "Waiting for your PC…" : "PC is online"} · simulated
+                  <p className="mt-4 text-center text-[9px] text-muted-foreground">
+                    Swipe a PC for quick actions · tap to open
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="grid grid-cols-[1.5rem_minmax(0,1fr)_1.5rem] items-center border-b border-border pb-2.5">
+                    <button type="button" aria-label="Back to PCs" onClick={() => setView("list")}>
+                      <ChevronLeft className="size-4 text-muted-foreground" />
+                    </button>
+                    <p className="text-center text-[13px] font-semibold tracking-tight">
+                      Studio PC
                     </p>
-                  )}
-                </div>
-                <p className="mb-1.5 mt-4 px-1 text-[9px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                  Activity
-                </p>
-                <div className="flex items-center gap-2.5 rounded-2xl border border-border bg-card p-3">
-                  <History className="size-4 text-muted-foreground" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[11px] font-medium">View event history</span>
-                    <span className="mt-0.5 block text-[9px] text-muted-foreground">
-                      Requests and connectivity on this device
+                    <MoreVertical className="size-4 justify-self-end text-muted-foreground" />
+                  </div>
+                  <div className="mt-3 rounded-2xl border border-border bg-card p-3">
+                    <div className="flex items-center gap-2.5">
+                      <span className="grid size-9 place-items-center rounded-xl bg-secondary">
+                        <WindowsLogo className="size-4" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold">Studio PC</p>
+                        <p className="text-[10px] text-muted-foreground">
+                          Windows · last seen {isOff ? "1 min ago" : "now"}
+                        </p>
+                      </div>
+                      <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                        <span
+                          className={`size-1.5 rounded-full ${isOff ? "bg-destructive" : asleep ? "bg-amber" : "bg-success"}`}
+                        />
+                        {isOff ? "Offline" : asleep ? "Asleep" : "Online"}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="mb-1.5 mt-4 px-1 text-[9px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                    Controls
+                  </p>
+                  <div className="rounded-2xl">
+                    <button
+                      type="button"
+                      onClick={() => fire("wake")}
+                      disabled={!isOff && !asleep}
+                      className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-2xl bg-primary py-3 text-[12px] font-semibold text-primary-foreground transition-[transform,opacity] active:scale-95 disabled:opacity-35"
+                    >
+                      <Zap className="size-3.5" /> Wake PC
+                    </button>
+                    <div className="grid grid-cols-2 gap-2">
+                      {buttons.map((b) => (
+                        <button
+                          key={b.a}
+                          type="button"
+                          disabled={isOff}
+                          onClick={() => fire(b.a)}
+                          className={`flex flex-col items-center gap-1.5 rounded-2xl border border-border bg-card py-3.5 text-[11px] font-medium transition-[transform,background-color] active:scale-95 enabled:hover:bg-accent disabled:opacity-35 ${
+                            b.a === "shutdown" ? "text-destructive" : ""
+                          }`}
+                        >
+                          <b.icon className="size-4" />
+                          {b.label}
+                        </button>
+                      ))}
+                    </div>
+                    {line?.text === log["wake"] && (
+                      <p role="status" className="mt-2 text-[10px] leading-4 text-muted-foreground">
+                        {state === "restart" ? "Waiting for your PC…" : "PC is online"} · simulated
+                      </p>
+                    )}
+                  </div>
+                  <p className="mb-1.5 mt-4 px-1 text-[9px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                    Activity
+                  </p>
+                  <div className="flex items-center gap-2.5 rounded-2xl border border-border bg-card p-3">
+                    <History className="size-4 text-muted-foreground" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[11px] font-medium">View event history</span>
+                      <span className="mt-0.5 block text-[9px] text-muted-foreground">
+                        Requests and connectivity on this device
+                      </span>
                     </span>
-                  </span>
-                  <ChevronRight className="size-3 text-muted-foreground" />
-                </div>
-                <p className="mb-1.5 mt-4 px-1 text-[9px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                  Connection
-                </p>
-                <div className="rounded-2xl border border-border bg-card p-2.5">
-                  <div className="flex justify-between gap-2 text-[10px]">
-                    <span className="text-muted-foreground">Remote control</span>
-                    <span>{isOff || asleep ? "Unavailable" : "Local network"}</span>
+                    <ChevronRight className="size-3 text-muted-foreground" />
                   </div>
-                  <div className="mt-2 flex justify-between gap-2 text-[10px]">
-                    <span className="text-muted-foreground">Wake-on-LAN</span>
-                    <span>Local network</span>
+                  <p className="mb-1.5 mt-4 px-1 text-[9px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                    Connection
+                  </p>
+                  <div className="rounded-2xl border border-border bg-card p-2.5">
+                    <div className="flex justify-between gap-2 text-[10px]">
+                      <span className="text-muted-foreground">Remote control</span>
+                      <span>{isOff || asleep ? "Unavailable" : "Local network"}</span>
+                    </div>
+                    <div className="mt-2 flex justify-between gap-2 text-[10px]">
+                      <span className="text-muted-foreground">Wake-on-LAN</span>
+                      <span>Local network</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setTested((value) => !value)}
+                      className="mt-3 w-full rounded-xl bg-secondary py-2.5 text-[11px] font-medium"
+                    >
+                      {tested ? "Hide results" : "Test connection"}
+                    </button>
+                    {tested && (
+                      <p role="status" className="mt-2 text-[10px] leading-4 text-muted-foreground">
+                        Simulated check:{" "}
+                        {isOff || asleep
+                          ? "PC unavailable. Try Wake PC."
+                          : "PC reachable on the local network."}{" "}
+                        No real commands are sent.
+                      </p>
+                    )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setTested((value) => !value)}
-                    className="mt-3 w-full rounded-xl bg-secondary py-2.5 text-[11px] font-medium"
-                  >
-                    {tested ? "Hide results" : "Test connection"}
-                  </button>
-                  {tested && (
-                    <p role="status" className="mt-2 text-[10px] leading-4 text-muted-foreground">
-                      Simulated check:{" "}
-                      {isOff || asleep
-                        ? "PC unavailable. Try Wake PC."
-                        : "PC reachable on the local network."}{" "}
-                      No real commands are sent.
-                    </p>
-                  )}
-                </div>
-              </>
-            )}
+                </>
+              )}
+            </div>
+            <div className="grid shrink-0 grid-cols-2 rounded-xl border border-border bg-card py-2 text-[9px] text-muted-foreground">
+              <button
+                type="button"
+                onClick={() => setView("list")}
+                className="flex flex-col items-center gap-1 text-foreground"
+              >
+                <WindowsLogo className="size-3.5" />
+                PCs
+              </button>
+              <span className="flex flex-col items-center gap-1">
+                <Settings className="size-3.5" />
+                Settings
+              </span>
             </div>
             <div className="flex h-5 shrink-0 items-center justify-center">
               <div className="h-1 w-24 rounded-full bg-foreground/30" />

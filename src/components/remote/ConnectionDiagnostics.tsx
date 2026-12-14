@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, CircleHelp, Minus, X } from "lucide-react";
+import { Check, ChevronRight, CircleHelp, Minus, Wifi, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { testConnection, type ConnectionCheck } from "@/lib/connection-check";
 import type { PairedPC } from "@/lib/pcs";
@@ -64,18 +64,19 @@ export function ConnectionDiagnostics({ pc }: { pc: PairedPC }) {
   };
 
   return (
-    <div className="border-t border-border p-4">
-      <p className="mb-3 text-xs leading-5 text-muted-foreground">
-        Check connection details without waking, locking or powering off your PC.
-      </p>
+    <div className="border-t border-border">
       <div className="flex gap-2">
         <Button
           variant="secondary"
-          className="h-11 flex-1 rounded-xl"
+          className="h-16 flex-1 justify-start gap-3 rounded-none bg-card px-4 shadow-none"
           disabled={checking}
           onClick={() => void run()}
         >
-          {checking ? "Testing connection…" : "Test connection"}
+          <Wifi className="size-5 text-muted-foreground" />
+          <span className="flex-1 text-left">
+            {checking ? "Testing connection…" : "Test connection"}
+          </span>
+          <ChevronRight className="size-4 text-muted-foreground" />
         </Button>
         {checking && (
           <Button
@@ -92,14 +93,14 @@ export function ConnectionDiagnostics({ pc }: { pc: PairedPC }) {
           </Button>
         )}
       </div>
-      <div aria-live="polite" aria-atomic="true">
+      <div aria-live="polite" aria-atomic="true" className="px-4">
         {checking && (
           <p className="mt-3 text-xs text-muted-foreground">Checking available connection paths…</p>
         )}
         {error && <p className="mt-3 text-xs text-muted-foreground">{error}</p>}
       </div>
       {checks && (
-        <div className="mt-4 space-y-4" aria-label="Connection test results" role="region">
+        <div className="space-y-4 p-4" aria-label="Connection test results" role="region">
           <p className="text-xs leading-5 text-muted-foreground">
             Read-only results from this check. Reachability is not a guarantee that a power command
             will be accepted.

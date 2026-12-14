@@ -1,6 +1,8 @@
 # Roadmap
 
 ## Current
+- [x] Apply the approved remote refresh: PC list, controls, grouped settings, bottom navigation and swipe previews
+- [x] Check saved choices, confirmations, navigation and dark/light layouts; keep the landing demo aligned (167 tests and phone/desktop browser checks pass)
 - [x] Fix Android unit-test JSON exceptions and provide real JSON operations for local JVM tests; testDebugUnitTest and assembleDebug pass with Java 21 and Android 36 (temporary web shell for native assembly verification)
 - [x] Add signed local broadcast discovery and retry on Android before any relay fallback, including native controls
 - [x] Open only local-subnet UDP discovery access in the Windows/Linux installers

@@ -300,36 +300,82 @@
   --muted: oklch(0.93 0 0);
   --accent: oklch(0.9 0 0);
 }
-:root { --snackbar: oklch(0.31 0 0); --snackbar-foreground: oklch(0.96 0 0); --snackbar-shadow: 0 3px 12px oklch(0 0 0 / 35%); }
-:root[data-remote-theme="light"] { --snackbar: oklch(0.25 0 0); --snackbar-foreground: oklch(0.98 0 0); }
+:root {
+  --snackbar: oklch(0.31 0 0);
+  --snackbar-foreground: oklch(0.96 0 0);
+  --snackbar-shadow: 0 3px 12px oklch(0 0 0 / 35%);
+}
+:root[data-remote-theme="light"] {
+  --snackbar: oklch(0.25 0 0);
+  --snackbar-foreground: oklch(0.98 0 0);
+}
 .toaster [data-sonner-toast] {
   background: var(--snackbar) !important;
   color: var(--snackbar-foreground) !important;
   border: 0 !important;
   box-shadow: var(--snackbar-shadow) !important;
 }
-.toaster [data-description] { color: inherit !important; opacity: 0.8; }
+.toaster [data-description] {
+  color: inherit !important;
+  opacity: 0.8;
+}
 
 /* Android view transitions: forward into details, reverse back to the PC list. */
-:root[data-native-remote="true"]::view-transition-old(root) { animation: remote-out 180ms ease both; }
-:root[data-native-remote="true"]::view-transition-new(root) { animation: remote-in 220ms ease both; }
-:root[data-native-remote="true"][data-remote-direction="back"]::view-transition-old(root) { animation-name: remote-back-out; }
-:root[data-native-remote="true"][data-remote-direction="back"]::view-transition-new(root) { animation-name: remote-back-in; }
-@keyframes remote-out { to { opacity: 0; transform: translateX(-16px); } }
-@keyframes remote-in { from { opacity: 0; transform: translateX(24px); } }
-@keyframes remote-back-out { to { opacity: 0; transform: translateX(24px); } }
-@keyframes remote-back-in { from { opacity: 0; transform: translateX(-16px); } }
+:root[data-native-remote="true"]::view-transition-old(root) {
+  animation: remote-out 180ms ease both;
+}
+:root[data-native-remote="true"]::view-transition-new(root) {
+  animation: remote-in 220ms ease both;
+}
+:root[data-native-remote="true"][data-remote-direction="back"]::view-transition-old(root) {
+  animation-name: remote-back-out;
+}
+:root[data-native-remote="true"][data-remote-direction="back"]::view-transition-new(root) {
+  animation-name: remote-back-in;
+}
+@keyframes remote-out {
+  to {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+@keyframes remote-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes remote-back-out {
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes remote-back-in {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
 :root[data-native-reduced-motion="true"]::view-transition-old(root),
 :root[data-native-reduced-motion="true"]::view-transition-new(root),
-:root[data-native-reduced-motion="true"] .remote-app main { animation: none !important; }
+:root[data-native-reduced-motion="true"] .remote-app main {
+  animation: none !important;
+}
 @supports not (view-transition-name: root) {
-  :root[data-native-remote="true"] .remote-app main { animation: remote-in 220ms ease both; }
-  :root[data-native-remote="true"][data-remote-direction="back"] .remote-app main { animation-name: remote-back-in; }
+  :root[data-native-remote="true"] .remote-app main {
+    animation: remote-in 220ms ease both;
+  }
+  :root[data-native-remote="true"][data-remote-direction="back"] .remote-app main {
+    animation-name: remote-back-in;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   :root[data-native-remote="true"]::view-transition-old(root),
   :root[data-native-remote="true"]::view-transition-new(root),
-  :root[data-native-remote="true"] .remote-app main { animation: none; }
+  :root[data-native-remote="true"] .remote-app main {
+    animation: none;
+  }
 }
 
 /* Shared mobile ergonomics for the web remote and bundled Android UI.
@@ -387,4 +433,27 @@
 }
 
 /* Remote screens scale up slightly (rem-based) so text stays readable on high-density phones; landing unaffected. */
-html:has(.remote-app) { font-size: 17px; }
+html:has(.remote-app) {
+  font-size: 17px;
+}
+
+/* Bottom action pickers use the same remote theme and touch targets as pages. */
+.remote-action-sheet {
+  max-height: calc(100dvh - env(safe-area-inset-top) - 16px);
+  border-radius: 24px 24px 0 0;
+}
+.remote-action-sheet > div:first-child {
+  padding-inline: 0;
+}
+.remote-action-sheet [role="radio"] {
+  min-height: 56px;
+  width: 100%;
+}
+.remote-action-sheet > button:last-child {
+  position: static;
+}
+.remote-action-sheet > button:first-of-type {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+}

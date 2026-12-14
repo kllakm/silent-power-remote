@@ -1,5 +1,5 @@
 import { App } from "@capacitor/app";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -65,35 +65,43 @@ describe("Android Back navigation", () => {
   it.each([
     { path: "/app/settings", title: "Settings" },
     { path: "/app/pc/test-pc", title: "Studio PC" },
-  ])("returns from $title to the PC list, then exits on the next Back gesture", async ({ path, title }) => {
-    const rootRoute = createRootRoute({ component: () => <Outlet /> });
-    const listRoute = createRoute({
-      getParentRoute: () => rootRoute,
-      path: "/app",
-      component: () => <><AppBar title="SilentPower" /><div>PC list</div></>,
-    });
-    const settingsRoute = createRoute({
-      getParentRoute: () => rootRoute,
-      path,
-      component: () => <AppBar title={title} back />,
-    });
-    const router = createRouter({
-      routeTree: rootRoute.addChildren([listRoute, settingsRoute]),
-      history: createMemoryHistory({ initialEntries: [path] }),
-    });
-    render(<RouterProvider router={router} />);
+  ])(
+    "returns from $title to the PC list, then exits on the next Back gesture",
+    async ({ path, title }) => {
+      const rootRoute = createRootRoute({ component: () => <Outlet /> });
+      const listRoute = createRoute({
+        getParentRoute: () => rootRoute,
+        path: "/app",
+        component: () => (
+          <>
+            <AppBar title="SilentPower" />
+            <div>PC list</div>
+          </>
+        ),
+      });
+      const settingsRoute = createRoute({
+        getParentRoute: () => rootRoute,
+        path,
+        component: () => <AppBar title={title} back />,
+      });
+      const router = createRouter({
+        routeTree: rootRoute.addChildren([listRoute, settingsRoute]),
+        history: createMemoryHistory({ initialEntries: [path] }),
+      });
+      render(<RouterProvider router={router} />);
 
-    await screen.findByRole("heading", { name: title });
-    await waitFor(() => expect(mocks.backListener).not.toBeNull());
-    await act(async () => mocks.backListener?.());
+      await screen.findByRole("heading", { name: title });
+      await waitFor(() => expect(mocks.backListener).not.toBeNull());
+      await act(async () => mocks.backListener?.());
 
-    await screen.findByText("PC list");
-    expect(router.state.location.pathname).toBe("/app");
-    expect(App.exitApp).not.toHaveBeenCalled();
-    await waitFor(() => expect(App.addListener).toHaveBeenCalledTimes(2));
-    await act(async () => mocks.backListener?.());
-    expect(App.exitApp).toHaveBeenCalledOnce();
-  });
+      await screen.findByText("PC list");
+      expect(router.state.location.pathname).toBe("/app");
+      expect(App.exitApp).not.toHaveBeenCalled();
+      await waitFor(() => expect(App.addListener).toHaveBeenCalledTimes(2));
+      await act(async () => mocks.backListener?.());
+      expect(App.exitApp).toHaveBeenCalledOnce();
+    },
+  );
 
   it("exits when Back is pressed after launching directly on the PC list", async () => {
     const rootRoute = createRootRoute({ component: () => <Outlet /> });
@@ -115,3 +123,66 @@ describe("Android Back navigation", () => {
     expect(App.exitApp).toHaveBeenCalledOnce();
   });
 });
+
+it.each(["chevron", "system"])(
+  "returns directly opened swipe settings to Settings using %s Back",
+  async (kind) => {
+    mocks.native = true;
+    mocks.backListener = null;
+    const rootRoute = createRootRoute({ component: () => <Outlet /> });
+    const settings = createRoute({
+      getParentRoute: () => rootRoute,
+      path: "/app/settings",
+      component: () => <div>Main settings</div>,
+    });
+    const swipe = createRoute({
+      getParentRoute: () => rootRoute,
+      path: "/app/settings/swipe",
+      component: () => <AppBar title="Swipe actions" back backToSettings />,
+    });
+    const router = createRouter({
+      routeTree: rootRoute.addChildren([settings, swipe]),
+      history: createMemoryHistory({ initialEntries: ["/app/settings/swipe"] }),
+    });
+    render(<RouterProvider router={router} />);
+    await screen.findByRole("heading", { name: "Swipe actions" });
+    if (kind === "chevron") fireEvent.click(screen.getByRole("link", { name: "Back" }));
+    else {
+      await waitFor(() => expect(mocks.backListener).not.toBeNull());
+      await act(async () => mocks.backListener?.());
+    }
+    await screen.findByText("Main settings");
+    expect(router.state.location.pathname).toBe("/app/settings");
+  },
+);
+it.each(["chevron", "system"])(
+  "returns directly opened event history to its PC using %s Back",
+  async (kind) => {
+    mocks.native = true;
+    mocks.backListener = null;
+    const rootRoute = createRootRoute({ component: () => <Outlet /> });
+    const detail = createRoute({
+      getParentRoute: () => rootRoute,
+      path: "/app/pc/$id",
+      component: () => <div>PC controls</div>,
+    });
+    const history = createRoute({
+      getParentRoute: () => rootRoute,
+      path: "/app/pc/$id/activity",
+      component: () => <AppBar title="Event history" back pcId="desk" />,
+    });
+    const router = createRouter({
+      routeTree: rootRoute.addChildren([detail, history]),
+      history: createMemoryHistory({ initialEntries: ["/app/pc/desk/activity"] }),
+    });
+    render(<RouterProvider router={router} />);
+    await screen.findByRole("heading", { name: "Event history" });
+    if (kind === "chevron") fireEvent.click(screen.getByRole("link", { name: "Back" }));
+    else {
+      await waitFor(() => expect(mocks.backListener).not.toBeNull());
+      await act(async () => mocks.backListener?.());
+    }
+    await screen.findByText("PC controls");
+    expect(router.state.location.pathname).toBe("/app/pc/desk");
+  },
+);

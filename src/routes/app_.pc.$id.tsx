@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Copy,
   History,
+  Info,
   MoreVertical,
   Pencil,
   ShieldAlert,
@@ -36,6 +37,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { BottomNav } from "@/components/remote/BottomNav";
 import { AppBar, Section } from "@/components/remote/AppBar";
 import { StatusPill } from "@/components/remote/PCRow";
 import { PCLogo } from "@/components/remote/logos";
@@ -52,12 +54,12 @@ import { clearActivity } from "@/lib/activity";
 export const Route = createFileRoute("/app_/pc/$id")({
   head: () => ({
     meta: [
-      { title: "PC — SilentPower" },
+      { title: "PC | SilentPower" },
       {
         name: "description",
         content: "Status, controls and connection details for one paired PC.",
       },
-      { property: "og:title", content: "PC controls — SilentPower" },
+      { property: "og:title", content: "PC controls | SilentPower" },
       {
         property: "og:description",
         content: "Status, controls and connection details for one paired PC.",
@@ -161,19 +163,28 @@ function PCDetail() {
         }
       />
 
-      <main className="mx-auto max-w-xl px-4 pb-10">
+      <main className="mx-auto max-w-xl px-4 pb-28">
         <div className="mt-5 flex items-center gap-4 rounded-2xl border border-border bg-card p-4">
           <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-secondary">
             <PCLogo os={pc.os} className="size-6" />
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-lg font-semibold">{pc.name}</p>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-[11px] text-muted-foreground">
               {pc.os === "linux" ? "Linux" : "Windows"} · last seen{" "}
               {formatLastSeen(lastSeen[pc.id]).toLowerCase()}
             </p>
           </div>
-          <StatusPill conn={conn} />
+          <div className="shrink-0 text-right">
+            <StatusPill conn={conn} />
+            <p className="mt-1 text-[10px] text-muted-foreground">
+              {conn?.online
+                ? conn.mode === "lan"
+                  ? "Local network"
+                  : "Cloud relay"
+                : "Unavailable"}
+            </p>
+          </div>
         </div>
 
         {!validCommandKey(pc.commandKey) && (
@@ -201,43 +212,39 @@ function PCDetail() {
           </section>
         )}
 
-        <Section title="Controls">
-          <div className="p-3">
-            <div className="grid grid-cols-2 gap-2.5">
-              {GRID.map((a) => {
-                const m = ACTION_META[a];
-                return (
-                  <Button
-                    key={a}
-                    variant="secondary"
-                    disabled={busy}
-                    onClick={() => go(a)}
-                    className={`h-[76px] flex-col gap-1.5 rounded-xl text-[13px] font-medium ${a === "shutdown" ? "text-destructive" : ""}`}
-                  >
-                    <m.icon className="size-5" />
-                    {m.label}
-                  </Button>
-                );
-              })}
-            </div>
-            <Button
-              variant={native ? "default" : "secondary"}
-              className="mt-2.5 h-12 w-full rounded-xl text-[15px]"
-              disabled={busy || wake?.phase === "sending" || wake?.phase === "waiting"}
-              onClick={() => go("wake")}
-            >
-              <ACTION_META.wake.icon /> Wake PC
-              {!native && (
-                <span className="text-xs font-normal text-muted-foreground">
-                  · Android app only
-                </span>
-              )}
-            </Button>
-            <WakeFeedback id={pc.id} />
+        <section aria-label="Controls" className="mt-4">
+          <Button
+            variant={native ? "default" : "secondary"}
+            className="mb-3 h-14 w-full rounded-xl text-[15px]"
+            disabled={busy || wake?.phase === "sending" || wake?.phase === "waiting"}
+            onClick={() => go("wake")}
+          >
+            <ACTION_META.wake.icon /> Wake PC
+            {!native && (
+              <span className="text-xs font-normal text-muted-foreground">· Android app only</span>
+            )}
+          </Button>
+          <WakeFeedback id={pc.id} />
+          <div className="grid grid-cols-2 gap-2.5">
+            {GRID.map((a) => {
+              const m = ACTION_META[a];
+              return (
+                <Button
+                  key={a}
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => go(a)}
+                  className={`h-[92px] flex-col gap-1.5 rounded-2xl border border-border bg-card text-[13px] font-medium ${a === "shutdown" ? "text-destructive" : ""}`}
+                >
+                  <m.icon className="size-6" />
+                  {m.label}
+                </Button>
+              );
+            })}
           </div>
-        </Section>
+        </section>
 
-        <Section title="Activity">
+        <div className="mt-4 overflow-hidden rounded-2xl border border-border bg-card">
           <Link
             to="/app/pc/$id/activity"
             params={{ id: pc.id }}
@@ -252,7 +259,7 @@ function PCDetail() {
             </span>
             <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
           </Link>
-        </Section>
+        </div>
 
         <Section title="Connection">
           <Row
@@ -268,7 +275,12 @@ function PCDetail() {
           <ConnectionDiagnostics pc={pc} />
         </Section>
 
-        <Section title="Technical information">
+        <details className="mt-4 overflow-hidden rounded-2xl border border-border bg-card">
+          <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-4 text-sm font-medium">
+            <Info className="size-5 text-muted-foreground" />
+            Technical information
+            <ChevronRight className="ml-auto size-4 text-muted-foreground" />
+          </summary>
           {info.map(([label, value]) => (
             <div
               key={label}
@@ -288,8 +300,9 @@ function PCDetail() {
               </Button>
             </div>
           ))}
-        </Section>
+        </details>
       </main>
+      <BottomNav active="pcs" />
 
       <AlertDialog open={confirm !== null} onOpenChange={(o) => !o && setConfirm(null)}>
         <AlertDialogContent className="remote-dialog">

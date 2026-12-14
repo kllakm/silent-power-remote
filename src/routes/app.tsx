@@ -1,12 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { Coffee, Keyboard, Plus, QrCode, Settings, ShieldAlert } from "lucide-react";
+import { Coffee, Keyboard, Plus, QrCode, ShieldAlert } from "lucide-react";
 import { DONATE_URL } from "@/config/links";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -31,6 +37,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { QrScanner } from "@/components/remote/QrScanner";
+import { BottomNav } from "@/components/remote/BottomNav";
 import { AppBar } from "@/components/remote/AppBar";
 import { UpdateBanner } from "@/components/remote/UpdateBanner";
 import { PCRow } from "@/components/remote/PCRow";
@@ -58,15 +65,18 @@ export const Route = createFileRoute("/app")({
     const f = search["filter"];
     return {
       ...(f === "online" || f === "offline" ? { filter: f } : {}),
-      ...(search["scan"] === true || search["scan"] === "1" || search["scan"] === "true" ? { scan: true } : {}),
+      ...(search["scan"] === true || search["scan"] === "1" || search["scan"] === "true"
+        ? { scan: true }
+        : {}),
     };
   },
   head: () => ({
     meta: [
-      { title: "Remote — SilentPower" },
+      { title: "Remote | SilentPower" },
       {
         name: "description",
-        content: "Control your paired Windows and Linux PCs: shut down, restart, sleep, lock and wake.",
+        content:
+          "Control your paired Windows and Linux PCs: shut down, restart, sleep, lock and wake.",
       },
       { property: "og:title", content: "SilentPower Remote" },
       { property: "og:description", content: "Your PC power controls, on your phone." },
@@ -164,23 +174,15 @@ function Dashboard() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button
-              size="icon"
-              variant="ghost"
-              className="rounded-full"
-              aria-label="Settings"
-              asChild
-            >
-              <Link to="/app/settings">
-                <Settings className="size-5" />
-              </Link>
-            </Button>
           </>
         }
       />
 
-      <main className="mx-auto max-w-xl px-4 pb-10">
+      <main className="mx-auto max-w-xl px-4 pb-28">
         <UpdateBanner />
+        {pcs.length > 0 && (
+          <h2 className="mt-5 text-sm font-medium text-muted-foreground">Your PCs</h2>
+        )}
         {securityUpdates.length > 0 && (
           <Link
             to="/app/pc/$id"
@@ -191,7 +193,8 @@ function Dashboard() {
             <span>
               <span className="block text-sm font-medium">Finish your PC security update</span>
               <span className="mt-1 block text-xs leading-5 text-muted-foreground">
-                Reinstall over the PC agent, then scan its new QR. Your pairing and shortcuts stay intact.
+                Reinstall over the PC agent, then scan its new QR. Your pairing and shortcuts stay
+                intact.
               </span>
             </span>
           </Link>
@@ -205,7 +208,7 @@ function Dashboard() {
                 search={f === "all" ? {} : { filter: f }}
                 replace
                 aria-current={filter === f ? "page" : undefined}
-                className={`inline-flex min-h-12 items-center gap-1 rounded-full px-3.5 py-2 text-[13px] font-medium capitalize transition-colors ${
+                className={`inline-flex min-h-10 items-center gap-1 rounded-full px-3.5 py-2 text-[13px] font-medium capitalize transition-colors ${
                   filter === f
                     ? "bg-primary text-primary-foreground"
                     : "bg-secondary text-muted-foreground hover:text-foreground"
@@ -276,6 +279,8 @@ function Dashboard() {
           </footer>
         )}
       </main>
+
+      <BottomNav active="pcs" />
 
       <Dialog open={scanOpen} onOpenChange={setScanOpen}>
         <DialogContent className="remote-dialog">
@@ -384,14 +389,18 @@ function ManualPairDialog({
         <DialogHeader>
           <DialogTitle>Pair manually</DialogTitle>
           <DialogDescription>
-            Find these details in the PC service config: Windows uses C:\ProgramData\SilentPowerAgent\config.json; Linux uses /var/lib/silentpower/config.json.
+            Find these details in the PC service config: Windows uses
+            C:\ProgramData\SilentPowerAgent\config.json; Linux uses
+            /var/lib/silentpower/config.json.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="grid gap-3">
           <div className="grid gap-1.5">
             <Label htmlFor="m-os">Operating system</Label>
             <Select name="os" defaultValue="windows">
-              <SelectTrigger id="m-os" className="h-12"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="m-os" className="h-12">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent className="remote-menu">
                 <SelectItem value="windows">Windows</SelectItem>
                 <SelectItem value="linux">Linux</SelectItem>
