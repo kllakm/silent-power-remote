@@ -1,7 +1,7 @@
 # Roadmap
 
 ## Current
-- [ ] Fix Android unit-test JSON exceptions and provide real JSON operations for local JVM tests, then verify testDebugUnitTest and assembleDebug
+- [x] Fix Android unit-test JSON exceptions and provide real JSON operations for local JVM tests; testDebugUnitTest and assembleDebug pass with Java 21 and Android 36 (temporary web shell for native assembly verification)
 - [x] Add signed local broadcast discovery and retry on Android before any relay fallback, including native controls
 - [x] Open only local-subnet UDP discovery access in the Windows/Linux installers
 - [x] Remove Wake sending/waiting popups while retaining inline progress and final outcomes
