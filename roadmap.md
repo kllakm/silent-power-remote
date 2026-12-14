@@ -1,6 +1,8 @@
 # Roadmap
 
 ## Current
+- [x] Choose the desktop settings layout: keep settings left and pairing right, no sidebar
+- [ ] Apply the approved desktop visual refresh in the two-column layout; requires the user's go-ahead
 - [x] Apply the approved remote refresh: PC list, controls, grouped settings, bottom navigation and swipe previews
 - [x] Check saved choices, confirmations, navigation and dark/light layouts; keep the landing demo aligned (167 tests and phone/desktop browser checks pass)
 - [x] Fix Android unit-test JSON exceptions and provide real JSON operations for local JVM tests; testDebugUnitTest and assembleDebug pass with Java 21 and Android 36 (temporary web shell for native assembly verification)
