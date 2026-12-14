@@ -14,6 +14,16 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 public final class ControlCommand {
+    public enum Outcome { REJECTED, UNCONFIRMED }
+    public static final class CommandError extends IOException {
+        public final Outcome outcome;
+        public final String via;
+        CommandError(String message, Outcome outcome, String via) {
+            super(message);
+            this.outcome = outcome;
+            this.via = via;
+        }
+    }
     private static final ScheduledExecutorService TIMEOUTS = Executors.newSingleThreadScheduledExecutor();
     private ControlCommand() {}
     public static String run(JSONObject snapshot, JSONObject pc, String action) throws Exception {
@@ -42,13 +52,14 @@ public final class ControlCommand {
             check(response, false);
             return ControlRules.label(action) + " sent to " + pc.optString("name");
         }
-        ControlRules.requireRelayEnabled(snapshot.optBoolean("relayEnabled", true));
+        try { ControlRules.requireRelayEnabled(snapshot.optBoolean("relayEnabled", true)); }
+        catch (IOException error) { throw new CommandError(error.getMessage(), Outcome.UNCONFIRMED, null); }
         URL relay = new URL(snapshot.optString("relayUrl").replaceAll("/+$", "") + "/v2/power");
         if (!"https".equals(relay.getProtocol()) || relay.getUserInfo() != null) throw new IllegalArgumentException("Open SilentPower to update the relay address.");
         JSONObject body = new JSONObject().put("deviceId", pc.optString("id")).put("token", pc.optString("token")).put("command", envelope);
         int relayStatus;
         try { relayStatus = post(relay, body.toString(), ControlRules.RELAY_TIMEOUT_MS); }
-        catch (IOException error) { throw new IOException("Couldn't reach " + pc.optString("name") + ".", error); }
+        catch (IOException error) { throw new CommandError("Couldn't confirm delivery to " + pc.optString("name") + ".", Outcome.UNCONFIRMED, "cloud"); }
         check(relayStatus, true);
         return ControlRules.label(action) + " sent to " + pc.optString("name") + " via Cloud";
     }
@@ -72,11 +83,19 @@ public final class ControlCommand {
         } finally { deadline.cancel(false); connection.disconnect(); }
     }
     private static void check(int status, boolean cloud) throws IOException {
-        if (status == 409) throw new IOException(ControlSigning.UPDATE_MESSAGE);
-        if (status == 404 && !cloud) throw new IOException(ControlSigning.UPDATE_MESSAGE);
-        if (status == 401) throw new IOException("Pairing was rejected. Pair the PC again.");
-        if (status == 404 && cloud) throw new IOException("The PC is offline.");
-        if (status < 200 || status >= 300) throw new IOException("The " + (cloud ? "relay" : "PC") + " returned an error (" + status + ").");
+        if (status >= 200 && status < 300) return;
+        // Once the LAN response is missing, even a relay rejection cannot prove the PC did nothing.
+        Outcome outcome = cloud || status >= 500 ? Outcome.UNCONFIRMED : Outcome.REJECTED;
+        String via = cloud ? "cloud" : "lan";
+        if (status == 409) throw new CommandError(ControlSigning.UPDATE_MESSAGE, outcome, via);
+        if ((status == 404 || status == 410) && !cloud) throw new CommandError(ControlSigning.UPDATE_MESSAGE, outcome, via);
+        if (status == 401) throw new CommandError("Pairing was rejected. Pair the PC again.", outcome, via);
+        if (status == 404 && cloud) throw new CommandError("The PC is offline.", outcome, via);
+        if (status == 429) throw new CommandError("Too many commands. Wait a moment and try again.", outcome, via);
+        String message = status >= 500
+            ? "The " + (cloud ? "relay" : "PC") + " could not confirm delivery (" + status + ")."
+            : "The " + (cloud ? "relay" : "PC") + " returned an error (" + status + ").";
+        throw new CommandError(message, outcome, via);
     }
     private static void wake(JSONObject pc) throws Exception {
         byte[] packet = ControlRules.magicPacket(pc.optString("mac"));

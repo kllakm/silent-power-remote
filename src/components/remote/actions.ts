@@ -1,6 +1,6 @@
 import { Lock, Moon, Power, RotateCcw, Zap } from "lucide-react";
 import { toast } from "sonner";
-import { sendPower, type PairedPC } from "@/lib/pcs";
+import { PowerCommandError, sendPower, type PairedPC } from "@/lib/pcs";
 import { wakePC } from "@/components/remote/wake-session";
 import type { QuickAction } from "@/lib/settings";
 import { recordActivity } from "@/lib/activity";
@@ -50,14 +50,33 @@ export async function runAction(
   }
   try {
     const via = await sendPower(pc, action);
-    void recordActivity(pc, { action, kind: "request_accepted", source: "app", via });
-    toast.success(`${label} request accepted by ${pc.name}${via === "cloud" ? " via Cloud" : ""}`);
+    const kind = via === "cloud" ? "request_forwarded" : "request_accepted";
+    void recordActivity(pc, { action, kind, source: "app", via });
+    toast.success(
+      via === "cloud"
+        ? `${label} request forwarded to ${pc.name} via Cloud`
+        : `${label} request accepted by ${pc.name}`,
+    );
   } catch (e) {
     const detail =
       e instanceof Error && e.message !== "Failed to fetch"
         ? e.message
         : `Couldn't reach ${pc.name}.`;
-    void recordActivity(pc, { action, kind: "request_rejected", source: "app", detail });
-    toast.error(detail);
+    const unconfirmed = e instanceof PowerCommandError && e.outcome === "unconfirmed";
+    const via = e instanceof PowerCommandError ? e.via : undefined;
+    void recordActivity(pc, {
+      action,
+      kind: unconfirmed ? "request_unconfirmed" : "request_rejected",
+      source: "app",
+      detail,
+      ...(via ? { via } : {}),
+    });
+    if (unconfirmed) {
+      toast.warning(`${label} outcome not confirmed`, {
+        description: `${detail} The command may have been delivered. Check the PC before trying again.`,
+      });
+    } else {
+      toast.error(detail);
+    }
   }
 }

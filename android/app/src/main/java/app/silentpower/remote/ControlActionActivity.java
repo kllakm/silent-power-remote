@@ -85,10 +85,16 @@ public class ControlActionActivity extends Activity {
                 if (current == null) throw new IllegalStateException("The PC was removed. Update this shortcut.");
                 message = ControlCommand.run(latest, current, action);
                 String via = message.endsWith("via Cloud") ? "cloud" : action.equals("wake") ? null : "lan";
-                ActivityStore.record(this, current, action, action.equals("wake") ? "wake_sent" : "request_accepted", via, null);
+                String kind = action.equals("wake") ? "wake_sent" : "cloud".equals(via) ? "request_forwarded" : "request_accepted";
+                ActivityStore.record(this, current, action, kind, via, null);
             } catch (Exception error) {
                 message = error.getMessage() == null ? "Couldn't send this command." : error.getMessage();
-                ActivityStore.record(this, pc, action, action.equals("wake") ? "wake_failed" : "request_rejected", null, message);
+                boolean unconfirmed = error instanceof ControlCommand.CommandError
+                    && ((ControlCommand.CommandError) error).outcome == ControlCommand.Outcome.UNCONFIRMED;
+                String via = error instanceof ControlCommand.CommandError ? ((ControlCommand.CommandError) error).via : null;
+                String kind = action.equals("wake") ? "wake_failed" : unconfirmed ? "request_unconfirmed" : "request_rejected";
+                ActivityStore.record(this, pc, action, kind, via, message);
+                if (unconfirmed) message += " The command may have been delivered. Check the PC before trying again.";
             }
             finally { BUSY.remove(id); }
             String outcome = message;

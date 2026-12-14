@@ -24,8 +24,9 @@ public final class ActivityStore {
         return !event.optString("id").isEmpty() && !event.optString("pcId").isEmpty()
             && !event.optString("pcName").isEmpty() && event.optLong("at") > 0
             && ControlRules.validAction(action)
-            && (kind.equals("request_accepted") || kind.equals("request_rejected") || kind.equals("wake_sent")
-                || kind.equals("wake_failed") || kind.equals("reachable") || kind.equals("startup_unconfirmed"))
+            && (kind.equals("request_accepted") || kind.equals("request_forwarded") || kind.equals("request_rejected")
+                || kind.equals("request_unconfirmed") || kind.equals("wake_sent") || kind.equals("wake_failed")
+                || kind.equals("reachable") || kind.equals("startup_unconfirmed"))
             && (event.optString("source").equals("app") || event.optString("source").equals("shortcut"));
     }
     public static synchronized void append(Context context, JSONObject event) {

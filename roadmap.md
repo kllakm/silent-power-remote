@@ -1,5 +1,11 @@
 # Roadmap
 
+- [x] Expire stale relay connections using recent PC heartbeats and cover the timeout with relay tests
+- [x] Distinguish uncertain power-command outcomes from definite rejection in app, shortcuts and event history
+- [x] Verify relay tests, all app tests and phone-sized browser flows for offline status, relay errors and forwarding
+- [ ] Deploy the updated Cloudflare relay and verify the next APK on a paired phone, requires the user's deployment and hardware
+- [x] Confirm local status and commands return without touching the relay when LAN responds; CLOUD means the local attempt failed
+
 - [x] Add bounded, cancellable in-app Wake feedback shared by PC controls and swipes
 - [x] Add read-only Test connection results with truthful pairing and hardware limits
 - [x] Verify diagnostics and Wake states with tests and the running remote

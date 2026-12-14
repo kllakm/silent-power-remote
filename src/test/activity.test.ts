@@ -78,6 +78,23 @@ describe("local event history", () => {
     expect(activityText(event!).detail).not.toContain("PC slept");
   });
 
+  it("distinguishes relay forwarding from PC acceptance", () => {
+    const text = activityText({ ...storedEvent("request_forwarded"), via: "cloud" });
+    expect(text.title).toBe("Sleep request forwarded");
+    expect(text.detail).toContain("PC acceptance and action completion are not confirmed");
+  });
+
+  it("does not call an uncertain server outcome a rejection", () => {
+    const text = activityText({
+      ...storedEvent("request_unconfirmed"),
+      via: "cloud",
+      detail: "The cloud relay could not confirm delivery (500).",
+    });
+    expect(text.title).toBe("Sleep outcome not confirmed");
+    expect(text.detail).toContain("may have been delivered");
+    expect(text.detail).toContain("Check the PC before trying again");
+  });
+
   it("distinguishes reachability from a fully loaded or unlocked desktop", () => {
     const text = activityText(storedEvent("reachable"));
     expect(text.title).toBe("PC became reachable");

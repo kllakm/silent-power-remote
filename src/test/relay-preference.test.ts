@@ -78,6 +78,23 @@ describe("relay preference across status and commands", () => {
     expect(relayBody.command).toEqual(lanBody);
   });
 
+  it("marks a relay 500 as unconfirmed because the command may already be delivered", async () => {
+    request.mockRejectedValueOnce(new Error("LAN response missing"))
+      .mockResolvedValueOnce(new Response(null, { status: 500 }));
+    await expect(sendPower(pc, "shutdown")).rejects.toMatchObject({
+      outcome: "unconfirmed",
+      via: "cloud",
+    });
+  });
+
+  it("keeps a direct PC signature rejection definitive", async () => {
+    request.mockResolvedValueOnce(new Response(null, { status: 401 }));
+    await expect(sendPower(pc, "shutdown")).rejects.toMatchObject({
+      outcome: "rejected",
+      via: "lan",
+    });
+  });
+
   it("rechecks the preference after a LAN attempt still in progress", async () => {
     request.mockImplementationOnce(async () => {
       saveSettings({ ...DEFAULT_SETTINGS, relayEnabled: false });

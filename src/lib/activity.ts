@@ -9,7 +9,9 @@ export const ACTIVITY_LIMIT = 100;
 export type ActivityAction = Exclude<QuickAction, "none">;
 export type ActivityKind =
   | "request_accepted"
+  | "request_forwarded"
   | "request_rejected"
+  | "request_unconfirmed"
   | "wake_sent"
   | "wake_failed"
   | "reachable"
@@ -33,7 +35,9 @@ export type ActivityInput = Pick<ActivityEvent, "action" | "kind" | "source"> &
 const actions: ActivityAction[] = ["shutdown", "restart", "sleep", "lock", "wake"];
 const kinds: ActivityKind[] = [
   "request_accepted",
+  "request_forwarded",
   "request_rejected",
+  "request_unconfirmed",
   "wake_sent",
   "wake_failed",
   "reachable",
@@ -199,10 +203,20 @@ export function activityText(event: ActivityEvent): { title: string; detail: str
         title: `${label} request accepted`,
         detail: `${origin}. The PC accepted the request. This does not confirm that the action completed.`,
       };
+    case "request_forwarded":
+      return {
+        title: `${label} request forwarded`,
+        detail: `${origin}. The relay forwarded the signed request. PC acceptance and action completion are not confirmed.`,
+      };
     case "request_rejected":
       return {
         title: `${label} request not accepted`,
         detail: event.detail || `${origin}. No successful response was received from the PC.`,
+      };
+    case "request_unconfirmed":
+      return {
+        title: `${label} outcome not confirmed`,
+        detail: `${origin}. ${event.detail ? `${event.detail} ` : ""}The command may have been delivered. Check the PC before trying again.`,
       };
     case "wake_sent":
       return {

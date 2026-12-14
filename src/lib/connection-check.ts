@@ -79,8 +79,8 @@ export async function testConnection(pc: PairedPC, signal?: AbortSignal): Promis
         throw new Error("Invalid relay status");
       } else {
         checks.push(data["online"]
-          ? { label: "Cloud relay", state: "passed", detail: "The relay reports your PC connected. This does not verify its signing key or prove a command will be accepted." }
-          : { label: "Cloud relay", state: "warning", detail: "The relay is reachable, but your PC is not connected. It may be asleep, off, offline, or have remote access disabled in its settings app." });
+          ? { label: "Cloud relay", state: "passed", detail: "The relay received a recent heartbeat from your PC. This does not verify its signing key or prove a command will be accepted." }
+          : { label: "Cloud relay", state: "warning", detail: "The relay is reachable, but your PC has not sent a recent heartbeat. It may be asleep, off, offline, or have remote access disabled in its settings app." });
       }
     } catch {
       checks.push({ label: "Cloud relay", state: "failed", detail: "Could not get a valid reply from the relay. Check this device's internet connection and try again. Local access may still work in the Android app." });

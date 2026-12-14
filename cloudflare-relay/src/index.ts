@@ -1,4 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
+import { forwardToSockets } from "./delivery";
+import { heartbeatIsFresh } from "./heartbeat";
 import { canRegister } from "./registration";
 
 export interface Env {
@@ -104,6 +106,7 @@ export default {
       if (result === "offline") return json({ error: "PC not connected" }, 404);
       if (result === "rate_limited") return json({ error: "too many commands" }, 429);
       if (result === "update_required") return json({ error: "agent_update_required" }, 409);
+      if (result === "unconfirmed") return json({ error: "delivery_unconfirmed" }, 502);
       return json({ status: "sent" });
     }
 
@@ -121,6 +124,7 @@ export default {
       if (result === "offline") return json({ error: "PC not connected" }, 404);
       if (result === "rate_limited") return json({ error: "too many commands" }, 429);
       if (result === "update_required") return json({ error: "agent_update_required" }, 409);
+      if (result === "unconfirmed") return json({ error: "delivery_unconfirmed" }, 502);
       return json({ status: "sent" });
     }
 
@@ -128,7 +132,7 @@ export default {
   },
 };
 
-/** One room per PC. Uses the WebSocket Hibernation API so idle sockets cost no duration. */
+/** One room per PC. Hibernation still applies between the agent's heartbeat messages. */
 export class PcRoom extends DurableObject<Env> {
   async fetch(req: Request): Promise<Response> {
     if (req.headers.get("Upgrade") !== "websocket") return new Response("Expected WebSocket", { status: 426 });
@@ -155,14 +159,41 @@ export class PcRoom extends DurableObject<Env> {
 
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ protocol: params.get("protocol") === "2" ? 2 : 1 });
-    // Answered by the runtime without waking the object.
-    this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+    server.serializeAttachment({
+      protocol: params.get("protocol") === "2" ? 2 : 1,
+      lastHeartbeat: Date.now(),
+    });
     return new Response(null, { status: 101, webSocket: client });
   }
 
+  private attachment(ws: WebSocket): { protocol: number; lastHeartbeat: number } {
+    const value = ws.deserializeAttachment() as { protocol?: number; lastHeartbeat?: number } | undefined;
+    return {
+      protocol: value?.protocol === 2 ? 2 : 1,
+      lastHeartbeat: typeof value?.lastHeartbeat === "number" ? value.lastHeartbeat : 0,
+    };
+  }
+
+  /** Close abandoned records so the agent reconnects instead of remaining falsely online. */
+  private liveSockets(): WebSocket[] {
+    const now = Date.now();
+    const fresh: WebSocket[] = [];
+    for (const ws of this.ctx.getWebSockets()) {
+      if (heartbeatIsFresh(this.attachment(ws).lastHeartbeat, now)) {
+        fresh.push(ws);
+      } else {
+        try {
+          ws.close(1000, "heartbeat expired");
+        } catch {
+          /* already closed */
+        }
+      }
+    }
+    return fresh;
+  }
+
   async isOnline(): Promise<boolean> {
-    return this.ctx.getWebSockets().length > 0;
+    return this.liveSockets().length > 0;
   }
 
   private async allowCommand(): Promise<boolean> {
@@ -179,34 +210,32 @@ export class PcRoom extends DurableObject<Env> {
     });
   }
 
-  async sendAction(token: string, action: string): Promise<"sent" | "unauthorized" | "offline" | "rate_limited" | "update_required"> {
+  async sendAction(token: string, action: string): Promise<"sent" | "unauthorized" | "offline" | "rate_limited" | "update_required" | "unconfirmed"> {
     const stored = await this.ctx.storage.get<string>("token");
     if (!stored || stored !== token) return "unauthorized";
     if (!(await this.allowCommand())) return "rate_limited";
-    const sockets = this.ctx.getWebSockets();
+    const sockets = this.liveSockets();
     if (sockets.length === 0) return "offline";
-    const legacy = sockets.filter((ws) => ws.deserializeAttachment()?.protocol !== 2);
+    const legacy = sockets.filter((ws) => this.attachment(ws).protocol !== 2);
     if (legacy.length === 0) return "update_required";
-    const msg = JSON.stringify({ action });
-    for (const ws of legacy) ws.send(msg);
-    return "sent";
+    return forwardToSockets(legacy, JSON.stringify({ action }));
   }
 
-  async sendSignedCommand(token: string, command: SignedCommand): Promise<"sent" | "unauthorized" | "offline" | "update_required" | "rate_limited"> {
+  async sendSignedCommand(token: string, command: SignedCommand): Promise<"sent" | "unauthorized" | "offline" | "update_required" | "rate_limited" | "unconfirmed"> {
     const stored = await this.ctx.storage.get<string>("token");
     if (!stored || stored !== token) return "unauthorized";
     if (!(await this.allowCommand())) return "rate_limited";
-    const sockets = this.ctx.getWebSockets();
+    const sockets = this.liveSockets();
     if (sockets.length === 0) return "offline";
-    const compatible = sockets.filter((ws) => ws.deserializeAttachment()?.protocol === 2);
+    const compatible = sockets.filter((ws) => this.attachment(ws).protocol === 2);
     if (compatible.length === 0) return "update_required";
-    const msg = JSON.stringify(command);
-    for (const ws of compatible) ws.send(msg);
-    return "sent";
+    return forwardToSockets(compatible, JSON.stringify(command));
   }
 
   async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
-    if (message === "ping") ws.send("pong");
+    if (message !== "ping") return;
+    ws.serializeAttachment({ ...this.attachment(ws), lastHeartbeat: Date.now() });
+    ws.send("pong");
   }
 
   async webSocketClose(ws: WebSocket, code: number, reason: string): Promise<void> {

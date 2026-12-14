@@ -144,7 +144,11 @@ Android Wake-on-LAN ── local UDP broadcast ──────► PC network 
 
 Android's **Settings → Connection → Relay fallback** controls this phone's use of the relay, including tiles and widgets. It does not disconnect the agent. The PC desktop app's **Relay remote access** switch disables the agent's outbound relay connection. The HTTPS browser remote cannot reach a PC's plain-HTTP address and never offers the local-only switch.
 
-The same signed envelope is reused for LAN-to-relay fallback. New installations and pairing resets derive the relay ID from the secret token; the relay verifies the binding before first registration. Existing registered identities remain compatible.
+The same signed envelope is reused for LAN-to-relay fallback. A local success means the PC accepted the request; a relay success means the request was forwarded, without claiming PC acceptance or completion. Transport and server errors are treated as uncertain because delivery may already have happened.
+
+Relay online status requires a recent PC heartbeat. Abandoned connections expire after 70 seconds of silence, so a powered-off PC is not left looking online indefinitely.
+
+New installations and pairing resets derive the relay ID from the secret token; the relay verifies the binding before first registration. Existing registered identities remain compatible.
 
 When deploying relay security changes, preserve the Durable Object binding and storage and deploy the updated relay before distributing new agents. First-registration protection and signed-command authentication serve different purposes; neither makes a leaked pairing QR safe.
 

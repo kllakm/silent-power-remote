@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Clock3, History, Trash2, XCircle, Zap } from "lucide-react";
+import { CheckCircle2, CircleHelp, Clock3, History, Trash2, XCircle, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { AppBar } from "@/components/remote/AppBar";
 import { Button } from "@/components/ui/button";
@@ -48,7 +48,9 @@ export const Route = createFileRoute("/app_/pc/$id_/activity")({
 
 const icons = {
   request_accepted: CheckCircle2,
+  request_forwarded: CheckCircle2,
   request_rejected: XCircle,
+  request_unconfirmed: CircleHelp,
   wake_sent: Zap,
   wake_failed: XCircle,
   reachable: CheckCircle2,

@@ -108,6 +108,21 @@ export interface PingResult {
   mode: ConnectionMode;
 }
 
+export type PowerFailureOutcome = "rejected" | "unconfirmed";
+
+/** A transport or server failure can occur after delivery, so it is not proof of rejection. */
+export class PowerCommandError extends Error {
+  readonly outcome: PowerFailureOutcome;
+  readonly via?: "lan" | "cloud";
+
+  constructor(message: string, outcome: PowerFailureOutcome, via?: "lan" | "cloud") {
+    super(message);
+    this.name = "PowerCommandError";
+    this.outcome = outcome;
+    if (via) this.via = via;
+  }
+}
+
 async function fetchWithTimeout(url: string, init: RequestInit = {}, timeoutMs = 1500): Promise<Response> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -161,17 +176,32 @@ export async function sendPower(pc: PairedPC, action: PowerAction): Promise<"lan
       body,
     });
   } catch {
-    lanRes = null; // unreachable or blocked: use relay
+    lanRes = null; // The request may have been delivered despite the missing response.
   }
   if (lanRes) {
-    if (lanRes.status === 404 || lanRes.status === 410) throw new Error(PC_UPDATE_MESSAGE);
-    if (lanRes.status === 401) throw new Error("The PC rejected the security signature. Scan its newest QR code.");
-    if (lanRes.status === 429) throw new Error("Too many commands. Wait a moment and try again.");
-    if (!lanRes.ok) throw new Error(`The PC answered with an error (${lanRes.status}).`);
+    if (lanRes.status === 404 || lanRes.status === 410)
+      throw new PowerCommandError(PC_UPDATE_MESSAGE, "rejected", "lan");
+    if (lanRes.status === 401)
+      throw new PowerCommandError(
+        "The PC rejected the security signature. Scan its newest QR code.",
+        "rejected",
+        "lan",
+      );
+    if (lanRes.status === 429)
+      throw new PowerCommandError("Too many commands. Wait a moment and try again.", "rejected", "lan");
+    if (!lanRes.ok)
+      throw new PowerCommandError(
+        `The PC answered with an error (${lanRes.status}).`,
+        lanRes.status >= 500 ? "unconfirmed" : "rejected",
+        "lan",
+      );
     return "lan";
   }
   if (!(await relayAllowed())) {
-    throw new Error(`Couldn't reach ${pc.name} on your local network. Relay fallback is turned off.`);
+    throw new PowerCommandError(
+      `Couldn't reach ${pc.name} on your local network. Relay fallback is turned off.`,
+      "unconfirmed",
+    );
   }
   let res: Response;
   try {
@@ -185,12 +215,25 @@ export async function sendPower(pc: PairedPC, action: PowerAction): Promise<"lan
       8000,
     );
   } catch {
-    throw new Error(`Couldn't reach ${pc.name} on your local network or through the cloud.`);
+    throw new PowerCommandError(
+      `Couldn't confirm delivery to ${pc.name} on your local network or through the cloud.`,
+      "unconfirmed",
+      "cloud",
+    );
   }
-  if (res.status === 409) throw new Error(PC_UPDATE_MESSAGE);
-  if (res.status === 401) throw new Error("The PC rejected the pairing token. Pair it again.");
-  if (res.status === 404) throw new Error(`${pc.name} is offline.`);
-  if (res.status === 429) throw new Error("Too many commands. Wait a moment and try again.");
-  if (!res.ok) throw new Error(`The cloud relay answered with an error (${res.status}).`);
+  if (!res.ok) {
+    const message =
+      res.status === 409
+        ? PC_UPDATE_MESSAGE
+        : res.status === 401
+          ? "The PC rejected the pairing token. Pair it again."
+          : res.status === 404
+            ? `${pc.name} is offline.`
+            : res.status === 429
+              ? "Too many commands. Wait a moment and try again."
+              : `The cloud relay could not confirm delivery (${res.status}).`;
+    // The earlier LAN attempt may already have succeeded even when the relay rejects its fallback.
+    throw new PowerCommandError(message, "unconfirmed", "cloud");
+  }
   return "cloud";
 }
