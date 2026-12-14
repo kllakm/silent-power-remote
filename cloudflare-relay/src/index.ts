@@ -2,6 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { forwardToSockets } from "./delivery";
 import { heartbeatIsFresh } from "./heartbeat";
 import { canRegister } from "./registration";
+import { parseAddressReport, type AddressReport } from "./address";
 
 export interface Env {
   PC_ROOM: DurableObjectNamespace<PcRoom>;
@@ -79,8 +80,10 @@ export default {
     if (url.pathname === "/status" && req.method === "GET") {
       const id = url.searchParams.get("id");
       if (!id) return json({ error: "id required" }, 400);
-      const online = await env.PC_ROOM.get(env.PC_ROOM.idFromName(id)).isOnline();
-      return json({ online });
+      const room = env.PC_ROOM.get(env.PC_ROOM.idFromName(id));
+      const online = await room.isOnline();
+      // The report is signed by the PC; clients verify it before trusting the address.
+      return json(online ? { online, address: await room.address() } : { online });
     }
 
     if (url.pathname === "/v2/power" && req.method === "POST") {
@@ -107,7 +110,7 @@ export default {
       if (result === "rate_limited") return json({ error: "too many commands" }, 429);
       if (result === "update_required") return json({ error: "agent_update_required" }, 409);
       if (result === "unconfirmed") return json({ error: "delivery_unconfirmed" }, 502);
-      return json({ status: "sent" });
+      return json({ status: "sent", address: await env.PC_ROOM.get(env.PC_ROOM.idFromName(deviceId)).address() });
     }
 
     if (url.pathname === "/power" && req.method === "POST") {
@@ -232,7 +235,16 @@ export class PcRoom extends DurableObject<Env> {
     return forwardToSockets(compatible, JSON.stringify(command));
   }
 
+  async address(): Promise<AddressReport | null> {
+    return (await this.ctx.storage.get<AddressReport>("address")) ?? null;
+  }
+
   async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
+    if (typeof message === "string" && message.startsWith("addr:")) {
+      const report = parseAddressReport(message.slice(5));
+      if (report) await this.ctx.storage.put("address", report);
+      return;
+    }
     if (message !== "ping") return;
     ws.serializeAttachment({ ...this.attachment(ws), lastHeartbeat: Date.now() });
     ws.send("pong");

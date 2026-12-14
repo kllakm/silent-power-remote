@@ -9,7 +9,8 @@
 - [x] Confirm local status and commands return without touching the relay when LAN responds; CLOUD means the local attempt failed
 - [ ] Scan the current PC pairing QR after its IP change and rerun local Test connection; requires the user's PC and phone
 - [x] Assess automatic PC address refresh across web, Android and native controls after the user's DHCP concern
-- [ ] Add automatic local-address refresh for the Android remote and native controls, pending the user's approval
+- [x] Add signed automatic local-address refresh via the relay for web, Android and native controls
+- [ ] Deploy the relay (npx wrangler deploy), release new PC apps and APK, then verify an IP change on real hardware; requires the user
 
 - [x] Add bounded, cancellable in-app Wake feedback shared by PC controls and swipes
 - [x] Add read-only Test connection results with truthful pairing and hardware limits

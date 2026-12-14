@@ -58,12 +58,29 @@ public final class ControlCommand {
         if (!"https".equals(relay.getProtocol()) || relay.getUserInfo() != null) throw new IllegalArgumentException("Open SilentPower to update the relay address.");
         JSONObject body = new JSONObject().put("deviceId", pc.optString("id")).put("token", pc.optString("token")).put("command", envelope);
         int relayStatus;
-        try { relayStatus = post(relay, body.toString(), ControlRules.RELAY_TIMEOUT_MS); }
+        StringBuilder reply = new StringBuilder();
+        try { relayStatus = post(relay, body.toString(), ControlRules.RELAY_TIMEOUT_MS, reply); }
         catch (IOException error) { throw new CommandError("Couldn't confirm delivery to " + pc.optString("name") + ".", Outcome.UNCONFIRMED, "cloud"); }
         check(relayStatus, true);
+        applyAddress(pc, reply.toString());
         return ControlRules.label(action) + " sent to " + pc.optString("name") + " via Cloud";
     }
-    private static int post(URL url, String body, int timeout) throws IOException {
+    /** The local attempt already failed; adopt the PC's signed new address so the next tap goes local. */
+    static boolean applyAddress(JSONObject pc, String reply) {
+        try {
+            JSONObject address = new JSONObject(reply).optJSONObject("address");
+            if (address == null || address.optInt("v") != 1) return false;
+            String ip = address.optString("ip");
+            int port = address.optInt("port");
+            if (!ControlSigning.verifyAddress(pc.optString("commandKey", null), pc.optString("id"), ip, port,
+                    address.optLong("ts", -1), address.optString("sig", null), System.currentTimeMillis() / 1000L)) return false;
+            if (ip.equals(pc.optString("ip")) && port == pc.optInt("port")) return false;
+            pc.put("ip", ip).put("port", port);
+            return true;
+        } catch (Exception error) { return false; }
+    }
+    private static int post(URL url, String body, int timeout) throws IOException { return post(url, body, timeout, null); }
+    private static int post(URL url, String body, int timeout, StringBuilder reply) throws IOException {
         HttpURLConnection connection = (HttpURLConnection) url.openConnection();
         connection.setInstanceFollowRedirects(false);
         connection.setConnectTimeout(timeout);
@@ -79,7 +96,17 @@ public final class ControlCommand {
                 connection.setFixedLengthStreamingMode(bytes.length);
                 try (java.io.OutputStream output = connection.getOutputStream()) { output.write(bytes); }
             }
-            return connection.getResponseCode();
+            int status = connection.getResponseCode();
+            if (reply != null && status >= 200 && status < 300) {
+                try (java.io.InputStream input = connection.getInputStream()) {
+                    byte[] buffer = new byte[2048];
+                    int total = 0, read;
+                    java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                    while (total < 8192 && (read = input.read(buffer)) != -1) { out.write(buffer, 0, read); total += read; }
+                    reply.append(out.toString("UTF-8"));
+                } catch (IOException ignored) { /* the command was still forwarded */ }
+            }
+            return status;
         } finally { deadline.cancel(false); connection.disconnect(); }
     }
     private static void check(int status, boolean cloud) throws IOException {

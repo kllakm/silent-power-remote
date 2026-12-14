@@ -83,7 +83,11 @@ public class ControlActionActivity extends Activity {
                 JSONObject latest = ControlStore.read(this);
                 JSONObject current = resolve(latest, action);
                 if (current == null) throw new IllegalStateException("The PC was removed. Update this shortcut.");
+                String oldAddress = current.optString("ip") + ":" + current.optInt("port");
                 message = ControlCommand.run(latest, current, action);
+                if (!oldAddress.equals(current.optString("ip") + ":" + current.optInt("port"))) {
+                    try { ControlStore.write(this, latest); } catch (Exception ignored) { /* retried next relay reply */ }
+                }
                 String via = message.endsWith("via Cloud") ? "cloud" : action.equals("wake") ? null : "lan";
                 String kind = action.equals("wake") ? "wake_sent" : "cloud".equals(via) ? "request_forwarded" : "request_accepted";
                 ActivityStore.record(this, current, action, kind, via, null);

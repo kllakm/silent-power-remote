@@ -55,3 +55,48 @@ export async function createSignedCommand(
   const signature = await globalThis.crypto.subtle.sign("HMAC", key, new TextEncoder().encode(canonical));
   return { v: 2, deviceId: pc.id, action, ts, nonce, sig: bytesToBase64Url(new Uint8Array(signature)) };
 }
+
+export interface AddressReport {
+  v: 1;
+  ip: string;
+  port: number;
+  ts: number;
+  sig: string;
+}
+
+const IPV4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+/** Reports older than this are ignored; the PC re-sends one every heartbeat. */
+export const ADDRESS_REPORT_MAX_AGE_S = 600;
+
+/**
+ * Verifies a PC-signed LAN address relayed by the cloud. The relay cannot forge it
+ * because only the paired PC and this device hold the command key.
+ */
+export async function verifyAddressReport(
+  pc: PairedPC,
+  report: unknown,
+  nowMs = Date.now(),
+): Promise<{ ip: string; port: number } | null> {
+  if (!validCommandKey(pc.commandKey) || !report || typeof report !== "object") return null;
+  const r = report as Record<string, unknown>;
+  if (r["v"] !== 1 || typeof r["ip"] !== "string" || !IPV4.test(r["ip"])) return null;
+  const port = r["port"];
+  const ts = r["ts"];
+  const sig = r["sig"];
+  if (typeof port !== "number" || !Number.isInteger(port) || port < 1 || port > 65535) return null;
+  if (typeof ts !== "number" || !Number.isSafeInteger(ts) || typeof sig !== "string") return null;
+  const now = Math.floor(nowMs / 1000);
+  if (ts > now + 120 || now - ts > ADDRESS_REPORT_MAX_AGE_S) return null;
+  if (!pc.id || /[\r\n]/.test(pc.id)) return null;
+  const keyBytes = new Uint8Array(new ArrayBuffer(32));
+  for (let i = 0; i < keyBytes.length; i++) {
+    keyBytes[i] = Number.parseInt(pc.commandKey.slice(i * 2, i * 2 + 2), 16);
+  }
+  const key = await globalThis.crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const text = `SilentPower-address-v1\n${pc.id}\n${r["ip"]}\n${port}\n${ts}`;
+  const expected = bytesToBase64Url(new Uint8Array(await globalThis.crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text))));
+  if (expected.length !== sig.length) return null;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ sig.charCodeAt(i);
+  return diff === 0 ? { ip: r["ip"], port } : null;
+}

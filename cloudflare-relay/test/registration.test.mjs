@@ -68,7 +68,7 @@ test("hardened relay registers, reconnects, delivers commands, and preserves leg
     assert.equal((await connect(id, "a".repeat(64))).status, 401);
     assert.equal((await connect("unclaimed-legacy", "existing-key")).status, 401);
     accept(await connect(id, token));
-    assert.deepEqual(await (await mf.dispatchFetch(`http://localhost/status?id=${id}`)).json(), { online: true });
+    assert.deepEqual(await (await mf.dispatchFetch(`http://localhost/status?id=${id}`)).json(), { online: true, address: null });
     assert.equal((await connect(id, "a".repeat(64))).status, 401);
 
     // A rejected request must not close the agent; reconnection must work.

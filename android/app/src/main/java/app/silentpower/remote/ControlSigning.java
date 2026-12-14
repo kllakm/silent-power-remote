@@ -35,4 +35,19 @@ public final class ControlSigning {
         mac.init(new SecretKeySpec(key, "HmacSHA256"));
         return Base64.getUrlEncoder().withoutPadding().encodeToString(mac.doFinal(canonical(deviceId, action, ts, nonce)));
     }
+
+    /** Verifies a PC-signed LAN address relayed by the cloud; returns false for anything untrusted. */
+    public static boolean verifyAddress(String hex, String deviceId, String ip, int port, long ts, String sig, long nowSeconds) {
+        try {
+            if (!validKey(hex) || sig == null || deviceId == null || deviceId.isEmpty() || deviceId.contains("\n") || deviceId.contains("\r")) return false;
+            if (!ControlRules.validIp(ip) || port < 1 || port > 65535) return false;
+            if (ts > nowSeconds + 120 || nowSeconds - ts > 600) return false;
+            byte[] key = new byte[32];
+            for (int i = 0; i < key.length; i++) key[i] = (byte) Integer.parseInt(hex.substring(i * 2, i * 2 + 2), 16);
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(key, "HmacSHA256"));
+            byte[] expected = mac.doFinal(("SilentPower-address-v1\n" + deviceId + "\n" + ip + "\n" + port + "\n" + ts).getBytes(StandardCharsets.UTF_8));
+            return java.security.MessageDigest.isEqual(Base64.getUrlEncoder().withoutPadding().encodeToString(expected).getBytes(StandardCharsets.UTF_8), sig.getBytes(StandardCharsets.UTF_8));
+        } catch (Exception error) { return false; }
+    }
 }

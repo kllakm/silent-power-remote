@@ -1,7 +1,7 @@
 import { RELAY_URL } from "@/config/links";
 import { loadSettings } from "@/lib/settings";
 import { isNative } from "@/lib/platform";
-import { createSignedCommand, PC_UPDATE_MESSAGE, validCommandKey } from "@/lib/command-auth";
+import { createSignedCommand, PC_UPDATE_MESSAGE, validCommandKey, verifyAddressReport } from "@/lib/command-auth";
 
 export interface PairedPC {
   os?: "windows" | "linux";
@@ -143,6 +143,23 @@ async function relayAllowed(): Promise<boolean> {
   return loadSettings().relayEnabled;
 }
 
+/**
+ * Called only after the local attempt failed and the relay answered: if the PC's signed
+ * report shows a new LAN address, save it so the next attempt goes local again.
+ * Returns true when the saved address changed.
+ */
+export async function applyAddressReport(pc: PairedPC, report: unknown): Promise<boolean> {
+  const verified = await verifyAddressReport(pc, report).catch(() => null);
+  if (!verified || (verified.ip === pc.ip && verified.port === pc.port)) return false;
+  if (typeof window === "undefined") return false;
+  const list = loadPCs();
+  if (!list.some((p) => p.id === pc.id)) return false;
+  savePCs(list.map((p) => (p.id === pc.id ? { ...p, ip: verified.ip, port: verified.port } : p)));
+  pc.ip = verified.ip;
+  pc.port = verified.port;
+  return true;
+}
+
 /** LAN first; relay fallback is opt-in through the saved setting (on by default). */
 export async function ping(pc: PairedPC): Promise<PingResult> {
   try {
@@ -155,8 +172,11 @@ export async function ping(pc: PairedPC): Promise<PingResult> {
   try {
     const res = await fetchWithTimeout(`${relay()}/status?id=${encodeURIComponent(pc.id)}`, {}, 4000);
     if (res.ok) {
-      const data = (await res.json()) as { online?: boolean };
-      if (data.online && (await relayAllowed())) return { online: true, mode: "cloud" };
+      const data = (await res.json()) as { online?: boolean; address?: unknown };
+      if (data.online && (await relayAllowed())) {
+        await applyAddressReport(pc, data.address);
+        return { online: true, mode: "cloud" };
+      }
     }
   } catch {
     /* offline */
@@ -234,6 +254,12 @@ export async function sendPower(pc: PairedPC, action: PowerAction): Promise<"lan
               : `The cloud relay could not confirm delivery (${res.status}).`;
     // The earlier LAN attempt may already have succeeded even when the relay rejects its fallback.
     throw new PowerCommandError(message, "unconfirmed", "cloud");
+  }
+  try {
+    const data = (await res.json()) as { address?: unknown };
+    await applyAddressReport(pc, data.address);
+  } catch {
+    /* older relays reply without an address */
   }
   return "cloud";
 }

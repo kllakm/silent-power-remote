@@ -262,7 +262,7 @@ func runRelay(cfg *Config, stop <-chan struct{}, verifier *commandVerifier) {
 	}
 	backoff := 2 * time.Second
 	for {
-		connected := relaySession(wsURL, stop, verifier)
+		connected := relaySession(wsURL, stop, verifier, cfg)
 		if connected {
 			backoff = 2 * time.Second
 		}
@@ -281,7 +281,7 @@ func runRelay(cfg *Config, stop <-chan struct{}, verifier *commandVerifier) {
 }
 
 // relaySession runs one connection; returns true if it connected at all.
-func relaySession(wsURL string, stop <-chan struct{}, verifier *commandVerifier) bool {
+func relaySession(wsURL string, stop <-chan struct{}, verifier *commandVerifier, cfg *Config) bool {
 	dialer := websocket.Dialer{HandshakeTimeout: 10 * time.Second}
 	conn, _, err := dialer.Dial(wsURL, nil)
 	if err != nil {
@@ -291,6 +291,17 @@ func relaySession(wsURL string, stop <-chan struct{}, verifier *commandVerifier)
 	defer conn.Close()
 	conn.SetReadLimit(maxCommandMessageLen)
 	elog.Info(3, "relay connected")
+	sendAddress := func() error {
+		msg := addressMessage(cfg, time.Now().Unix())
+		if msg == nil {
+			return nil
+		}
+		_ = conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
+		return conn.WriteMessage(websocket.TextMessage, msg)
+	}
+	if sendAddress() != nil {
+		return true
+	}
 
 	done := make(chan struct{})
 	go func() {
@@ -319,6 +330,9 @@ func relaySession(wsURL string, stop <-chan struct{}, verifier *commandVerifier)
 		case <-done:
 			return true
 		case <-ticker.C:
+			if sendAddress() != nil {
+				return true
+			}
 			_ = conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
 			if err := conn.WriteMessage(websocket.TextMessage, []byte("ping")); err != nil {
 				return true

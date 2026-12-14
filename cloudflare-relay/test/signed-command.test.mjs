@@ -84,7 +84,7 @@ test("v2 forwards intact commands only to opted-in agents and preserves legacy d
     assert.equal((await post({ deviceId: id, token, action: "lock" }, "/power")).status, 409);
     const sent = await post({ deviceId: id, token, command });
     assert.equal(sent.status, 200);
-    assert.deepEqual(await sent.json(), { status: "sent" });
+    assert.deepEqual(await sent.json(), { status: "sent", address: null });
     assert.deepEqual(await received, command);
 
     for (const invalid of [null, [], {}, { ...command, v: "2" },
