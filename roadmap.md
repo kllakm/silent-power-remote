@@ -1,10 +1,15 @@
 # Roadmap
 
+- [x] Diagnose the GitHub Android APK build failure as dependency resolution before compilation; verified the same dependencies resolve locally and no build configuration changed
+- [ ] Re-run failed GitHub Android job 49299161605 and confirm the APK artifact; requires the user to retry the GitHub run
 - [x] Expire stale relay connections using recent PC heartbeats and cover the timeout with relay tests
 - [x] Distinguish uncertain power-command outcomes from definite rejection in app, shortcuts and event history
 - [x] Verify relay tests, all app tests and phone-sized browser flows for offline status, relay errors and forwarding
 - [ ] Deploy the updated Cloudflare relay and verify the next APK on a paired phone, requires the user's deployment and hardware
 - [x] Confirm local status and commands return without touching the relay when LAN responds; CLOUD means the local attempt failed
+- [ ] Scan the current PC pairing QR after its IP change and rerun local Test connection; requires the user's PC and phone
+- [x] Assess automatic PC address refresh across web, Android and native controls after the user's DHCP concern
+- [ ] Add automatic local-address refresh for the Android remote and native controls, pending the user's approval
 
 - [x] Add bounded, cancellable in-app Wake feedback shared by PC controls and swipes
 - [x] Add read-only Test connection results with truthful pairing and hardware limits
