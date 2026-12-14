@@ -12,7 +12,7 @@
     <header>
       <img src="/icon.png" alt="" width="44" height="44">
       <div><h1>SilentPower</h1><p id="pc-name">PC settings</p><p id="pc-address">Local address unavailable</p></div>
-      <span id="service-dot" class="dot" aria-hidden="true"></span>
+      <span class="status-pill"><span id="service-dot" class="dot" aria-hidden="true"></span><span id="service-pill-text">Checking service</span></span>
     </header>
     <p id="message" class="message" role="status" aria-live="polite">Checking the service…</p>
     <section id="update-banner" class="card update-banner" aria-label="App update" aria-live="polite" hidden>
@@ -27,17 +27,24 @@
           <div><span>Remote access</span><strong id="relay-status">Checking</strong></div>
           <button id="refresh" class="icon-button" aria-label="Refresh service status" title="Refresh">↻</button>
         </section>
-        <section class="card setting">
-          <div><h2>Relay remote access</h2><p>Control this PC when your phone is away from its local network. Turn off for local-network-only access.</p></div>
-          <label class="switch"><input id="relay" type="checkbox" aria-label="Allow relay remote access"><span></span></label>
+        <section class="card group" aria-label="Settings">
+          <div class="row">
+            <span class="row-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg></span>
+            <div><h2>Relay remote access</h2><p>Control this PC when your phone is away from its local network. Turn off for local-network-only access.</p></div>
+            <label class="switch"><input id="relay" type="checkbox" aria-label="Allow relay remote access"><span></span></label>
+          </div>
+          <div class="row">
+            <span class="row-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></span>
+            <div><h2>Event history</h2><p>Review recent requests and action-start failures on this PC.</p></div>
+            <button id="history" class="secondary">View history</button>
+          </div>
         </section>
-        <section class="card danger-zone">
-          <div><h2>Reset pairing</h2><p>Every phone and browser will lose access. A new QR will be created.</p></div>
-          <button id="reset" class="danger">Reset</button>
-        </section>
-        <section class="card setting" aria-label="Event history">
-          <div><h2>Event history</h2><p>Review recent requests and action-start failures on this PC.</p></div>
-          <button id="history" class="secondary">View history</button>
+        <section class="card group danger-group" aria-label="Reset pairing">
+          <div class="row">
+            <span class="row-icon danger-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></span>
+            <div><h2>Reset pairing</h2><p>Every phone and browser will lose access. A new QR will be created.</p></div>
+            <button id="reset" class="danger">Reset</button>
+          </div>
         </section>
         <p class="local-note">Local controls stay available when relay access is off.</p>
       </div>
@@ -66,6 +73,7 @@
     <h2 id="history-title">Event history</h2>
     <p>Stored only on this PC. Up to 100 recent events are kept. Accepted requests do not confirm that an action completed. This is a best-effort record, not an audit log.</p>
     <p id="history-note" role="status" aria-live="polite"></p>
+    <div class="history-head" aria-hidden="true"><span>Time</span><span>Action</span><span>Outcome</span></div>
     <ol id="history-events" aria-label="Recent events, newest first"></ol>
     <div class="dialog-actions"><button id="history-refresh" class="secondary">Refresh</button><button id="history-clear" class="danger">Clear history</button><button id="history-close" class="secondary">Close</button></div>
   </dialog>

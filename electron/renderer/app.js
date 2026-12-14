@@ -21,6 +21,7 @@ function render(status) {
   $("pc-address").textContent = status.ip ? `${status.ip}:${status.port}` : "Local address unavailable";
   $("service-status").textContent = status.serviceRunning ? "Running" : "Stopped";
   $("service-dot").classList.toggle("online", status.serviceRunning);
+  $("service-pill-text").textContent = status.serviceRunning ? "Service running" : "Service stopped";
   relayEnabled = status.relayEnabled;
   $("relay").checked = relayEnabled;
   $("relay-status").textContent = relayEnabled ? "Enabled" : "Local only";
@@ -101,17 +102,23 @@ function renderHistory(status) {
   $("history-clear").hidden = !Array.isArray(status.events);
   events.reverse().forEach((event) => {
     const item = document.createElement("li");
-    const title = document.createElement("strong");
     const action = ["shutdown", "restart", "sleep", "lock"].includes(event.action) ? event.action : "Local setting";
     const source = event.source === "relay" ? "Relay" : event.source === "lan" ? "LAN" : "Local";
-    title.textContent = `${action} · ${source} · ${event.outcome || "Event"}`;
     const time = document.createElement("time");
     const date = new Date(event.timestamp);
-    time.textContent = Number.isNaN(date.getTime()) ? "Time unavailable" : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "medium" });
+    time.textContent = Number.isNaN(date.getTime()) ? "Time unavailable" : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
     if (!Number.isNaN(date.getTime())) time.dateTime = date.toISOString();
+    const title = document.createElement("strong");
+    title.textContent = action === "Local setting" ? action : action[0].toUpperCase() + action.slice(1);
+    const via = document.createElement("small");
+    via.textContent = `via ${source}`;
+    title.append(" ", via);
+    const outcome = document.createElement("span");
+    outcome.className = "outcome";
+    outcome.textContent = event.outcome || "Event";
     const description = document.createElement("p");
     description.textContent = event.message || "";
-    item.append(title, time, description);
+    item.append(time, title, outcome, description);
     list.append(item);
   });
 }
