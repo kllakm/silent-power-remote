@@ -1,5 +1,8 @@
 # Roadmap
 
+## Parked (later)
+- [ ] Local discovery: when the saved address fails, broadcast a signed "where is this PC" on the LAN so address updates work with the relay off; parked by the user for a future release
+
 - [x] Diagnose the GitHub Android APK build failure as dependency resolution before compilation; verified the same dependencies resolve locally and no build configuration changed
 - [ ] Re-run failed GitHub Android job 49299161605 and confirm the APK artifact; requires the user to retry the GitHub run
 - [x] Expire stale relay connections using recent PC heartbeats and cover the timeout with relay tests
@@ -10,7 +13,7 @@
 - [ ] Scan the current PC pairing QR after its IP change and rerun local Test connection; requires the user's PC and phone
 - [x] Assess automatic PC address refresh across web, Android and native controls after the user's DHCP concern
 - [x] Add signed automatic local-address refresh via the relay for web, Android and native controls
-- [ ] Deploy the relay (npx wrangler deploy), release new PC apps and APK, then verify an IP change on real hardware; requires the user
+- [ ] Confirm the relay auto-deployed from GitHub, install v1.1.7 PC app and APK, then verify an IP change on real hardware; requires the user
 
 - [x] Add bounded, cancellable in-app Wake feedback shared by PC controls and swipes
 - [x] Add read-only Test connection results with truthful pairing and hardware limits
