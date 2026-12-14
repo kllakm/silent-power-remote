@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Current
+- [ ] Fix Android unit-test compilation by declaring JSON exceptions, then run GitHub's testDebugUnitTest and assembleDebug tasks
 - [x] Add signed local broadcast discovery and retry on Android before any relay fallback, including native controls
 - [x] Open only local-subnet UDP discovery access in the Windows/Linux installers
 - [x] Remove Wake sending/waiting popups while retaining inline progress and final outcomes
