@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { LayoutGrid, Plus, Settings2, Smartphone, Trash2 } from "lucide-react";
+import { ChevronDown, LayoutGrid, Plus, Settings2, Smartphone, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -92,11 +92,11 @@ export function AndroidShortcuts() {
   };
   return (
     <>
-      <details className="mt-5 overflow-hidden rounded-2xl border border-border bg-card">
+      <details className="group mt-5 overflow-hidden rounded-2xl border border-border bg-card">
         <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-4 text-[13px] font-medium">
           <Settings2 className="size-5 text-muted-foreground" />
           Quick Settings tiles
-          <Plus className="ml-auto size-4 text-muted-foreground" />
+          <ChevronDown aria-hidden="true" className="ml-auto size-4 shrink-0 text-muted-foreground group-open:rotate-180 motion-safe:transition-transform" />
         </summary>
         {[0, 1, 2, 3].map((slot) => {
           const tile = tiles.find((t) => t.slot === slot);
@@ -139,11 +139,11 @@ export function AndroidShortcuts() {
           <p className="px-4 py-3 text-sm text-muted-foreground">Pair a PC first.</p>
         )}
       </details>
-      <details className="mt-3 overflow-hidden rounded-2xl border border-border bg-card">
+      <details className="group mt-3 overflow-hidden rounded-2xl border border-border bg-card">
         <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-4 text-[13px] font-medium">
           <LayoutGrid className="size-5 text-muted-foreground" />
           Home-screen widgets
-          <Plus className="ml-auto size-4 text-muted-foreground" />
+          <ChevronDown aria-hidden="true" className="ml-auto size-4 shrink-0 text-muted-foreground group-open:rotate-180 motion-safe:transition-transform" />
         </summary>
         <Button
           variant="ghost"
