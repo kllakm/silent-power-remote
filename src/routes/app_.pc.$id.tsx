@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
+  ChevronDown,
   ChevronRight,
   Copy,
   History,
@@ -275,11 +276,22 @@ function PCDetail() {
           <ConnectionDiagnostics pc={pc} />
         </Section>
 
-        <details className="mt-4 overflow-hidden rounded-2xl border border-border bg-card">
+        <details
+          className="group mt-4 scroll-mt-20 scroll-mb-28 overflow-hidden rounded-2xl border border-border bg-card"
+          onToggle={(event) => {
+            if (!event.currentTarget.open) return;
+            event.currentTarget.scrollIntoView({
+              block: "nearest",
+              behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                ? "instant"
+                : "smooth",
+            });
+          }}
+        >
           <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-4 text-sm font-medium">
             <Info className="size-5 text-muted-foreground" />
             Technical information
-            <ChevronRight className="ml-auto size-4 text-muted-foreground" />
+            <ChevronDown aria-hidden="true" className="ml-auto size-4 shrink-0 text-muted-foreground group-open:rotate-180 motion-safe:transition-transform" />
           </summary>
           {info.map(([label, value]) => (
             <div

@@ -1,6 +1,9 @@
 # Roadmap
 
 ## Current
+- [x] Replace plus icons on Android shortcut fold-outs with state-aware chevrons; settings tests and browser checks pass
+- [x] Scroll expanded Technical information into view above the bottom navigation; phone-sized browser checks pass with smooth and reduced-motion scrolling
+- [x] Replace the Technical information navigation arrow with a down/up fold-out chevron
 - [x] Choose the desktop settings layout: keep settings left and pairing right, no sidebar
 - [ ] Apply the approved desktop visual refresh in the two-column layout; requires the user's go-ahead
 - [x] Apply the approved remote refresh: PC list, controls, grouped settings, bottom navigation and swipe previews
