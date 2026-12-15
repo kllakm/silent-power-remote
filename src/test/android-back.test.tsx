@@ -186,3 +186,19 @@ it.each(["chevron", "system"])(
     expect(router.state.location.pathname).toBe("/app/pc/desk");
   },
 );
+
+describe("dismissOpenOverlay", () => {
+  it("dismisses an open sheet before navigating back", async () => {
+    const { dismissOpenOverlay } = await import("@/lib/android-back");
+    expect(dismissOpenOverlay()).toBe(false);
+    const el = document.createElement("div");
+    el.setAttribute("role", "dialog");
+    el.setAttribute("data-state", "open");
+    document.body.appendChild(el);
+    let escaped = false;
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") escaped = true; }, { once: true });
+    expect(dismissOpenOverlay()).toBe(true);
+    expect(escaped).toBe(true);
+    el.remove();
+  });
+});

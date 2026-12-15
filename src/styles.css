@@ -452,6 +452,12 @@ html:has(.remote-app) {
 .remote-action-sheet > button:last-child {
   position: static;
 }
+.remote-dialog > button:last-child { border-radius: 9999px; }
+/* Sheet close: round, no autofocus ring box, ring only for keyboard focus. */
+.remote-dialog > button:last-child:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
 .remote-action-sheet > button:first-of-type {
   position: absolute;
   right: 8px;

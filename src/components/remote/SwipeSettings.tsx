@@ -81,6 +81,7 @@ export function SwipeSettings() {
       <Sheet open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
         <SheetContent
           side="bottom"
+          onOpenAutoFocus={(event) => event.preventDefault()}
           className="remote-dialog remote-action-sheet mx-auto w-full max-w-xl rounded-t-3xl border-border bg-card px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4"
         >
           <div
