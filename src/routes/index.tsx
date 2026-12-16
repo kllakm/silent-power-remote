@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { ArrowUpRight, Coffee, Gauge, KeyRound, Lock, Power, ShieldCheck, Timer } from "lucide-react";
+import { ArrowUpRight, Coffee, Download, Gauge, KeyRound, Lock, Power, ShieldCheck, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ANDROID_APK_URL, DONATE_URL, GOOGLE_PLAY_URL, WINDOWS_SETUP_URL, LINUX_AGENT_URL } from "@/config/links";
 import { hasPairingParams } from "@/lib/pcs";
@@ -256,7 +256,7 @@ function Landing() {
                   body="If Windows SmartScreen appears, choose More info, then Run anyway."
                   href={WINDOWS_SETUP_URL}
                   cta="Download for Windows"
-                  icon={<WindowsLogo className="size-4" />}
+                  icon={<WindowsLogo className="size-6" />}
                 />
                 <DownloadCard
                   platform="Linux · x86-64 · systemd"
@@ -265,7 +265,7 @@ function Landing() {
                   body="Ubuntu, Debian, Fedora and Linux Mint. Extract, then run sudo ./install.sh in a terminal."
                   href={LINUX_AGENT_URL}
                   cta="Download for Linux"
-                  icon={<LinuxLogo className="size-4" />}
+                  icon={<LinuxLogo className="size-6" />}
                 />
                 <DownloadCard
                   platform="Android 8+"
@@ -274,7 +274,7 @@ function Landing() {
                   body="Home-screen widgets, Quick Settings tiles, themes and full Wake-on-LAN on your local network."
                   href={ANDROID_APK_URL}
                   cta="Download APK"
-                  icon={<AndroidLogo className="size-[18px]" />}
+                  icon={<AndroidLogo className="size-6" />}
                   extra={
                     GOOGLE_PLAY_URL ? (
                       <a href={GOOGLE_PLAY_URL} className="inline-flex items-center gap-1 text-sm text-link">
@@ -344,14 +344,17 @@ function Tile({ title, body, className = "", children }: { title: string; body: 
 function DownloadCard(props: { platform: string; title: string; file: string; body: string; href: string; cta: string; icon?: React.ReactNode; extra?: React.ReactNode }) {
   return (
     <div className="flex flex-col rounded-3xl border border-border bg-card p-7">
-      <p className="text-xs text-muted-foreground">{props.platform}</p>
+      <div className="flex items-start justify-between gap-4">
+        <p className="min-w-0 text-xs text-muted-foreground">{props.platform}</p>
+        <span aria-hidden="true" className="shrink-0 text-muted-foreground">{props.icon}</span>
+      </div>
       <h3 className="mt-1 text-2xl font-semibold tracking-tight">{props.title}</h3>
       <p className="mt-1 font-mono text-[11px] text-muted-foreground">{props.file}</p>
       <p className="mt-6 text-sm leading-relaxed text-muted-foreground">{props.body}</p>
       <div className="mt-auto flex flex-col items-start gap-3 pt-8">
         <Button asChild className="h-10 w-full rounded-full">
           <a href={props.href}>
-            {props.icon}
+            <Download aria-hidden="true" className="size-4" />
             {props.cta}
           </a>
         </Button>
