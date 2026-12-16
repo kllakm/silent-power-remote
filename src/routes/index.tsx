@@ -33,7 +33,7 @@ const SECURITY = [
   {
     icon: <KeyRound className="size-4" strokeWidth={1.75} />,
     title: "Signed commands",
-    body: "Every command carries a signature built from a secret key shared between your PC and paired phone or browser through the pairing QR. Unsigned requests are dropped before they can touch power.",
+    body: "Every command carries a signature built from a secret key shared between your PC and paired Android phone through the pairing QR. Unsigned requests are dropped before they can touch power.",
   },
   {
     icon: <Timer className="size-4" strokeWidth={1.75} />,
@@ -60,10 +60,10 @@ const SECURITY = [
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "SilentPower Remote — Turn your PC off from your phone" },
-      { name: "description", content: "Control your Windows or Linux PC from your phone. Android widgets, Quick Settings tiles, Dark and Light themes, QR pairing and Wake-on-LAN. Signed, single-use commands. Local-first, no accounts." },
+      { title: "SilentPower for Android | Turn your PC off from your phone" },
+      { name: "description", content: "Control your Windows or Linux PC with the SilentPower Android app. Widgets, Quick Settings tiles, themes, QR pairing and Wake-on-LAN. Local-first with relay fallback, no accounts." },
       { property: "og:title", content: "SilentPower Remote" },
-      { property: "og:description", content: "Shut down, restart, sleep, lock and wake your PC. Android widgets, Quick Settings tiles and themes, with a relay fallback and signed, single-use commands." },
+      { property: "og:description", content: "Shut down, restart, sleep, lock and wake your PC with the Android app. Widgets, Quick Settings tiles and themes, with relay fallback and signed, single-use commands." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -77,9 +77,11 @@ function Landing() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const go = () => navigate({ to: "/app", search: Object.fromEntries(params) as never, replace: true });
-    if (hasPairingParams(params)) return void go();
     isNative().then((n) => {
       if (n) void go();
+      else if (hasPairingParams(params) || new URLSearchParams(window.location.hash.slice(1)).has("commandKey")) {
+        void navigate({ to: "/", search: {}, hash: "", replace: true });
+      }
     });
   }, [navigate]);
 
@@ -111,7 +113,7 @@ function Landing() {
               Download
             </a>
             <Button asChild size="sm" className="ml-2 h-7 rounded-full px-3.5 text-[13px]">
-              <Link to="/app">Open Remote</Link>
+              <a href={ANDROID_APK_URL}>Download APK</a>
             </Button>
           </div>
         </nav>
@@ -121,18 +123,18 @@ function Landing() {
         {/* Hero */}
         <section className="relative isolate pt-32 sm:pt-40">
           <div className="mx-auto max-w-5xl px-5 text-center">
-            <p className="animate-rise text-[13px] font-medium uppercase tracking-[0.2em] text-muted-foreground">SilentPower for Windows & Linux</p>
+            <p className="animate-rise text-[13px] font-medium uppercase tracking-[0.2em] text-muted-foreground">Android remote for Windows & Linux</p>
             <h1 className="mt-5 animate-rise text-[clamp(2.75rem,8vw,6.5rem)] font-semibold leading-[0.95] tracking-[-0.05em] [animation-delay:80ms]">
               Turn off your PC.
               <br />
               <span className="text-muted-foreground">From anywhere.</span>
             </h1>
             <p className="mx-auto mt-7 max-w-xl animate-rise text-lg leading-relaxed text-muted-foreground [animation-delay:160ms] sm:text-xl">
-              A silent PC service and a remote in your pocket. Shut down, restart, sleep, lock and wake, with one scan to set up.
+              A silent PC service and an Android app in your pocket. Shut down, restart, sleep, lock and wake, with one scan to set up.
             </p>
             <div className="mt-10 flex animate-rise flex-col items-center justify-center gap-4 [animation-delay:240ms] sm:flex-row">
               <Button asChild size="lg" className="h-12 rounded-full px-7 text-[15px] font-medium">
-                <Link to="/app">Launch Web Remote</Link>
+                <a href={ANDROID_APK_URL}>Download for Android</a>
               </Button>
               <a href="#download" className="group inline-flex items-center gap-1 text-[15px] font-medium text-link">
                 Download
@@ -158,7 +160,7 @@ function Landing() {
             <div className="mx-auto mb-16 max-w-2xl text-center">
               <p className="text-[13px] font-medium uppercase tracking-[0.2em] text-link">Try it</p>
               <h2 className="mt-4 text-4xl font-semibold tracking-[-0.04em] sm:text-6xl">Tap. It's done.</h2>
-              <p className="mt-4 text-lg text-muted-foreground">This is the real remote. Press a button and watch the screen.</p>
+              <p className="mt-4 text-lg text-muted-foreground">Preview the Android app. Try the simulated controls and watch the screen, no real PC is connected.</p>
             </div>
             <LiveDemo />
           </div>
@@ -240,7 +242,7 @@ function Landing() {
                 <ol className="mt-10 space-y-6">
                   {[
                     ["Run the installer", "Windows: run the setup. Linux: extract the archive and run sudo ./install.sh."],
-                    ["Scan the QR code", "A pairing code appears on your PC. Scan it with your phone."],
+                    ["Install the Android app and pair", "Download the APK, open SilentPower on your phone and scan the pairing QR from inside the app."],
                     ["Control your PC", "Shut down, restart, sleep, lock and wake from your phone."],
                   ].map(([t, d], i) => (
                     <li key={t} className="grid grid-cols-[2rem_minmax(0,1fr)] gap-3">
@@ -313,7 +315,7 @@ function Landing() {
         <section className="border-t border-border py-28 text-center sm:py-36">
           <h2 className="mx-auto max-w-3xl px-5 text-4xl font-semibold tracking-[-0.04em] sm:text-7xl">Your power button, upgraded.</h2>
           <Button asChild size="lg" className="mt-10 h-12 rounded-full px-7 text-[15px] font-medium">
-            <Link to="/app">Launch Web Remote</Link>
+            <a href={ANDROID_APK_URL}>Download for Android</a>
           </Button>
         </section>
       </main>

@@ -1,3 +1,4 @@
+import { requireAndroidRemote } from "@/lib/android-remote";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ChevronRight,
@@ -25,6 +26,7 @@ import { DONATE_URL } from "@/config/links";
 import { AndroidShortcuts } from "@/components/remote/AndroidShortcuts";
 
 export const Route = createFileRoute("/app_/settings")({
+  beforeLoad: requireAndroidRemote,
   head: () => ({
     meta: [
       { title: "Settings | SilentPower" },

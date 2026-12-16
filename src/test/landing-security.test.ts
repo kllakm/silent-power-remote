@@ -10,7 +10,7 @@ describe("Landing page security section", () => {
     expect(landing).toContain('href="#security"');
     expect(landing).toContain("Signed commands");
     expect(landing).toContain("Good for 60 seconds, once");
-    expect(landing).toContain("secret key shared between your PC and paired phone or browser");
+    expect(landing).toContain("secret key shared between your PC and paired Android phone");
   });
 
   it("tells users the relay cannot sign commands", () => {

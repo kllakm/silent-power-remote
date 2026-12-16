@@ -83,10 +83,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "SilentPower Remote — Control your PC from your phone" },
-      { name: "description", content: "Shut down, restart, sleep, lock and wake your Windows or Linux PC from your phone. Silent service, QR pairing, no accounts." },
+      { title: "SilentPower for Android | Control your PC from your phone" },
+      { name: "description", content: "Shut down, restart, sleep, lock and wake your Windows or Linux PC with the SilentPower Android app. Silent service, QR pairing, no accounts." },
             { property: "og:title", content: "SilentPower Remote" },
-      { property: "og:description", content: "Control your Windows or Linux PC power from your phone. Local-first, zero accounts." },
+      { property: "og:description", content: "Control your Windows or Linux PC power with the Android app. Local-first, zero accounts." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
           ],

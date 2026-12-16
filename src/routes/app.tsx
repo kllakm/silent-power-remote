@@ -1,3 +1,4 @@
+import { requireAndroidRemote } from "@/lib/android-remote";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { Coffee, Keyboard, Plus, QrCode, ShieldAlert } from "lucide-react";
@@ -61,6 +62,7 @@ type Filter = "all" | "online" | "offline";
 const FILTERS: Filter[] = ["all", "online", "offline"];
 
 export const Route = createFileRoute("/app")({
+  beforeLoad: requireAndroidRemote,
   validateSearch: (search: Record<string, unknown>): { filter?: Filter; scan?: boolean } => {
     const f = search["filter"];
     return {

@@ -1,3 +1,4 @@
+import { requireAndroidRemote } from "@/lib/android-remote";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, CircleHelp, Clock3, History, Trash2, XCircle, Zap } from "lucide-react";
@@ -24,6 +25,7 @@ import {
 import { loadPCs, type PairedPC } from "@/lib/pcs";
 
 export const Route = createFileRoute("/app_/pc/$id_/activity")({
+  beforeLoad: requireAndroidRemote,
   head: () => ({
     meta: [
       { title: "Event history | SilentPower" },

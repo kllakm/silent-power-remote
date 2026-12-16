@@ -1,7 +1,9 @@
+import { requireAndroidRemote } from "@/lib/android-remote";
 import { createFileRoute } from "@tanstack/react-router";
 import { SwipeSettings } from "@/components/remote/SwipeSettings";
 
 export const Route = createFileRoute("/app_/settings_/swipe")({
+  beforeLoad: requireAndroidRemote,
   head: () => ({
     meta: [
       { title: "Swipe actions | SilentPower" },

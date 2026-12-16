@@ -1,3 +1,4 @@
+import { requireAndroidRemote } from "@/lib/android-remote";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
@@ -53,6 +54,7 @@ import { WakeFeedback, useWakeStatus } from "@/components/remote/WakeFeedback";
 import { clearActivity } from "@/lib/activity";
 
 export const Route = createFileRoute("/app_/pc/$id")({
+  beforeLoad: requireAndroidRemote,
   head: () => ({
     meta: [
       { title: "PC | SilentPower" },

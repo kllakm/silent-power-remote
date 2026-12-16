@@ -1,6 +1,8 @@
 # Roadmap
 
 ## Current
+- [x] Remove browser remote access and landing-page references, keeping Android controls and relay fallback
+- [x] Verify browser redirects, simulated Android access and landing downloads; 175 tests pass
 - [x] Replace plus icons on Android shortcut fold-outs with state-aware chevrons; settings tests and browser checks pass
 - [x] Scroll expanded Technical information into view above the bottom navigation; phone-sized browser checks pass with smooth and reduced-motion scrolling
 - [x] Replace the Technical information navigation arrow with a down/up fold-out chevron

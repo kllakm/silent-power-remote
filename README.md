@@ -2,10 +2,9 @@
   <img src="resources/icon.png" alt="SilentPower logo" width="96" height="96">
   <h1>SilentPower</h1>
   <p><strong>Your PC's power button. Wherever you are.</strong></p>
-  <p>Shut down, restart, sleep or lock your Windows or Linux PC from your phone.<br>Wake it on your local network with the Android app. Install once. Scan once. You're paired.</p>
+  <p>Shut down, restart, sleep or lock your Windows or Linux PC from your phone.<br>Wake it on your local network with the Android app. Install once. Scan once. You're paired. Remote controls are available in the Android app only.</p>
   <p>
     <a href="https://silentpower.kumalabs.cc">Website</a> ·
-    <a href="https://silentpower.kumalabs.cc/app">Web remote</a> ·
     <a href="https://github.com/kllakm/silent-power-remote/releases/latest">Downloads</a> ·
     <a href="#quick-start">Quick start</a> ·
     <a href="#security--privacy">Security</a>
@@ -53,7 +52,7 @@ Manage pairing, check the service and choose whether your PC accepts relay acces
 | | |
 | --- | --- |
 | **Scan to pair** | No typing IP addresses, finding MAC addresses or setting up accounts. Pair more than one PC or phone. |
-| **Local first on Android** | Try the PC directly, find a changed address with signed local discovery, then retry locally. The relay is used only after those local paths fail. The HTTPS web remote uses the relay. |
+| **Local first on Android** | Try the PC directly, find a changed address with signed local discovery, then retry locally. The relay is used only after those local paths fail. |
 | **Control away from home** | An outbound PC connection to a lightweight Cloudflare relay, with no router port forwarding. |
 | **Your connection, your choice** | Disable relay fallback on Android, or disable relay access for the PC in its desktop settings. |
 | **Wake-on-LAN** | Wake a supported PC from Android on the PC's local network. Hardware/firmware support is required. |
@@ -69,7 +68,6 @@ Manage pairing, check the service and choose whether your PC accepts relay acces
 | **Windows** | [Download installer](https://github.com/kllakm/silent-power-remote/releases/latest/download/SilentPowerSetup.exe) | 64-bit Windows; includes the agent and desktop settings |
 | **Linux** | [Download archive](https://github.com/kllakm/silent-power-remote/releases/latest/download/SilentPowerLinux-amd64.tar.gz) | Intel/AMD 64-bit, systemd: Ubuntu, Debian, Fedora or Linux Mint |
 | **Android** | [Download APK](https://github.com/kllakm/silent-power-remote/releases/latest/download/SilentPowerRemote.apk) | Allow installation from your browser when prompted |
-| **Web** | [Open the web remote](https://silentpower.kumalabs.cc/app) | Modern browser; power commands through the relay, no browser Wake-on-LAN |
 
 [All releases and checksums →](https://github.com/kllakm/silent-power-remote/releases)
 
@@ -84,7 +82,6 @@ Manage pairing, check the service and choose whether your PC accepts relay acces
 3. Open **SilentPower** on your PC and choose **Show pairing QR**. Scan it from inside the phone app.
 4. Select your PC and choose a power action. Wake requires the same local network and PC-side Wake-on-LAN support.
 
-To pair a browser instead, open the private pairing link from desktop settings. It sets up the **web remote**, not the Android app. Treat that link like the QR code: anyone who has it can pair.
 
 ### Linux
 
@@ -106,7 +103,7 @@ Install the new Windows installer or rerun Linux's `sudo ./install.sh` **over th
 
 The desktop settings app checks for a newer stable release when it opens. A banner appears only once the matching platform download is available; it opens the file in your browser and never installs automatically. Offline checks do not interrupt local controls.
 
-If upgrading from the old unsigned-command protocol, update the PC first, then the Android app/web remote, and scan the new QR once when asked. The independent signing key upgrades the existing pairing in place, preserving settings, tile and widget assignments. Old apps cannot send power commands to the updated agent.
+If upgrading from the old unsigned-command protocol, update the PC first, then the Android app, and scan the new QR once when asked. The independent signing key upgrades the existing pairing in place, preserving settings, tile and widget assignments. Old apps cannot send power commands to the updated agent.
 
 ## Android shortcuts
 
@@ -125,7 +122,7 @@ Security is designed to stay behind the scenes, not add setup steps.
 - **Automatic local-subnet firewall rules.** Windows limits TCP commands and signed UDP discovery to local subnets on Private/Domain networks. Linux manages supported active firewalls. Never forward port **8765** from the internet.
 - **Flood safeguards.** Command rate limits, request-size limits and WebSocket limits reduce abuse without changing normal use.
 - **Device-local pairings.** No account or cloud database. Android keeps an AES-GCM, Keystore-encrypted, backup-disabled private snapshot for native tiles/widgets. Removing a PC invalidates its shortcuts.
-- **Revoke access in one place.** **Reset pairing** rotates the credentials and removes access from every paired phone and browser. Use it if a QR/link leaks or a device is lost.
+- **Revoke access in one place.** **Reset pairing** rotates the credentials and removes access from every paired phone. Use it if a QR/link leaks or a device is lost.
 
 This is not a promise of zero risk. LAN traffic uses plain HTTP, and a compromised paired device or stolen QR/link can authorise commands. Use trusted networks and keep your pairing details private.
 
@@ -138,13 +135,11 @@ Android remote ── saved LAN address ─────────────�
        ├── signed UDP discovery + LAN retry ───────► PC agent :8765/udp
        │
        └── relay fallback, when allowed ──► Relay ◄──┘ outbound WebSocket
-                                              ▲
-HTTPS web remote ── relay only ─────────────────┘
 
 Android Wake-on-LAN ── local UDP broadcast ──────► PC network adapter
 ```
 
-Android's **Settings → Connection → Relay fallback** controls this phone's use of the relay, including tiles and widgets. It does not disconnect the agent. The PC desktop app's **Relay remote access** switch disables the agent's outbound relay connection. The HTTPS browser remote cannot reach a PC's plain-HTTP address and never offers the local-only switch.
+Android's **Settings → Connection → Relay fallback** controls this phone's use of the relay, including tiles and widgets. It does not disconnect the agent. The PC desktop app's **Relay remote access** switch disables the agent's outbound relay connection.
 
 When the saved address fails, Android broadcasts only the public PC ID and a random nonce over local UDP. The PC replies with its current address, signed with the pairing key and bound to that nonce. The phone verifies the signature, saves the address and retries locally. No pairing token or signing key is broadcast. Local discovery works with relay fallback turned off, provided the PC has the updated app and the network permits local broadcasts.
 
@@ -165,7 +160,7 @@ When deploying relay security changes, preserve the Durable Object binding and s
 
 | Path | Purpose |
 | --- | --- |
-| `src/` | Landing page and web remote: TanStack Start, React, Tailwind |
+| `src/` | Marketing website and shared Android screens: TanStack Start, React, Tailwind |
 | `pc-agent/` | Shared Go protocol, Windows service/installer and Linux systemd adapter |
 | `electron/` | Offline Windows/Linux settings app and privileged-action launcher |
 | `android/` | Capacitor Android shell, native Quick Settings tiles and widgets |
