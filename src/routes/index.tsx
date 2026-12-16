@@ -107,7 +107,7 @@ function Landing() {
               Security
             </a>
             <a href="#android" className="hidden px-3 py-1 text-muted-foreground transition-colors hover:text-foreground sm:block">
-              Android
+              Showcase
             </a>
             <Button asChild size="sm" className="ml-2 h-7 rounded-full px-3.5 text-[13px]">
               <a href="#download">Download</a>
@@ -131,7 +131,7 @@ function Landing() {
             </p>
             <div className="mt-10 flex animate-rise flex-col items-center justify-center gap-4 [animation-delay:240ms] sm:flex-row">
               <Button asChild size="lg" className="h-12 rounded-full px-7 text-[15px] font-medium">
-                <a href={ANDROID_APK_URL}>Download for Android</a>
+                <a href={ANDROID_APK_URL}><AndroidLogo className="size-[18px]" />Download for Android</a>
               </Button>
             </div>
           </div>
@@ -308,7 +308,7 @@ function Landing() {
         <section className="border-t border-border py-28 text-center sm:py-36">
           <h2 className="mx-auto max-w-3xl px-5 text-4xl font-semibold tracking-[-0.04em] sm:text-7xl">Your power button, upgraded.</h2>
           <Button asChild size="lg" className="mt-10 h-12 rounded-full px-7 text-[15px] font-medium">
-            <a href={ANDROID_APK_URL}>Download for Android</a>
+            <a href={ANDROID_APK_URL}><AndroidLogo className="size-[18px]" />Download for Android</a>
           </Button>
         </section>
       </main>
