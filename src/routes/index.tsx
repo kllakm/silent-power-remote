@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { ArrowRight, ArrowUpRight, Coffee, Gauge, KeyRound, Lock, Power, ShieldCheck, Timer } from "lucide-react";
+import { ArrowUpRight, Coffee, Gauge, KeyRound, Lock, Power, ShieldCheck, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ANDROID_APK_URL, DONATE_URL, GOOGLE_PLAY_URL, WINDOWS_SETUP_URL, LINUX_AGENT_URL } from "@/config/links";
 import { hasPairingParams } from "@/lib/pcs";
@@ -109,11 +109,8 @@ function Landing() {
             <a href="#android" className="hidden px-3 py-1 text-muted-foreground transition-colors hover:text-foreground sm:block">
               Android
             </a>
-            <a href="#download" className="hidden px-3 py-1 text-muted-foreground transition-colors hover:text-foreground sm:block">
-              Download
-            </a>
             <Button asChild size="sm" className="ml-2 h-7 rounded-full px-3.5 text-[13px]">
-              <a href={ANDROID_APK_URL}>Download APK</a>
+              <a href="#download">Download</a>
             </Button>
           </div>
         </nav>
@@ -136,10 +133,6 @@ function Landing() {
               <Button asChild size="lg" className="h-12 rounded-full px-7 text-[15px] font-medium">
                 <a href={ANDROID_APK_URL}>Download for Android</a>
               </Button>
-              <a href="#download" className="group inline-flex items-center gap-1 text-[15px] font-medium text-link">
-                Download
-                <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
-              </a>
             </div>
           </div>
           <div className="relative mx-auto mt-16 max-w-[1600px] animate-rise [animation-delay:320ms] sm:mt-20">
