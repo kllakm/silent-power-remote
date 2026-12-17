@@ -39,6 +39,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { QrScanner } from "@/components/remote/QrScanner";
 import { BottomNav } from "@/components/remote/BottomNav";
+import { FirstLaunchTour } from "@/components/remote/FirstLaunchTour";
+import { shouldShowTour } from "@/lib/tour";
 import { AppBar } from "@/components/remote/AppBar";
 import { UpdateBanner } from "@/components/remote/UpdateBanner";
 import { PCRow } from "@/components/remote/PCRow";
@@ -94,6 +96,7 @@ function Dashboard() {
   const filter = search.filter ?? "all";
   const [pcs, setPcs] = useState<PairedPC[]>([]);
   const [scanOpen, setScanOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
   const [pending, setPending] = useState<{
     pc: PairedPC;
@@ -128,6 +131,10 @@ function Dashboard() {
   useEffect(() => {
     if (search.scan) setScanOpen(true);
   }, [search.scan]);
+
+  useEffect(() => {
+    if (!search.scan && shouldShowTour(native, loadPCs().length)) setTourOpen(true);
+  }, [native, search.scan]);
 
   const donate = async () => {
     try {
@@ -283,6 +290,8 @@ function Dashboard() {
       </main>
 
       <BottomNav active="pcs" />
+
+      <FirstLaunchTour open={tourOpen} onClose={() => setTourOpen(false)} onPair={() => setScanOpen(true)} />
 
       <Dialog open={scanOpen} onOpenChange={setScanOpen}>
         <DialogContent className="remote-dialog">

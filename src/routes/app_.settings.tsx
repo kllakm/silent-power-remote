@@ -1,5 +1,6 @@
 import { requireAndroidRemote } from "@/lib/android-remote";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 import {
   ChevronRight,
   Coffee,
@@ -12,6 +13,7 @@ import {
   Sun,
   Smartphone,
   Cloud,
+  BookOpen,
 } from "lucide-react";
 import { toast } from "sonner";
 import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
@@ -24,6 +26,7 @@ import { AppBar, Section } from "@/components/remote/AppBar";
 import { useRemoteSettings } from "@/components/remote/use-settings";
 import { DONATE_URL } from "@/config/links";
 import { AndroidShortcuts } from "@/components/remote/AndroidShortcuts";
+import { FirstLaunchTour } from "@/components/remote/FirstLaunchTour";
 
 export const Route = createFileRoute("/app_/settings")({
   beforeLoad: requireAndroidRemote,
@@ -48,6 +51,8 @@ export const Route = createFileRoute("/app_/settings")({
 
 function SettingsPage() {
   const { settings, update, native } = useRemoteSettings();
+  const [tourOpen, setTourOpen] = useState(false);
+  const navigate = useNavigate();
 
   const donate = async () => {
     if (!native) return void window.open(DONATE_URL, "_blank", "noopener");
@@ -147,6 +152,7 @@ function SettingsPage() {
         {native && <AndroidShortcuts />}
 
         <Section title="Support">
+          {native && <LinkRow icon={BookOpen} label="Replay tour" onClick={() => setTourOpen(true)} />}
           <LinkRow icon={Coffee} label="Buy me a coffee" onClick={donate} />
           {!native && (
             <Link
@@ -176,6 +182,7 @@ function SettingsPage() {
         </p>
       </main>
       <BottomNav active="settings" />
+      <FirstLaunchTour open={tourOpen} onClose={() => setTourOpen(false)} onPair={() => { void navigate({ to: "/app", search: { scan: true } }); }} />
     </div>
   );
 }

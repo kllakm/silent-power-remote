@@ -1,6 +1,8 @@
 # Roadmap
 
 ## Current
+- [x] Add the approved four-screen Android first-launch tour with PC-side installation instructions, Skip, Back and pairing entry
+- [x] Add Replay tour in Settings and check first-launch persistence, navigation and small-screen layouts; 185 tests and simulated Android browser checks pass
 - [x] Remove browser remote access and landing-page references, keeping Android controls and relay fallback
 - [x] Verify browser redirects, simulated Android access and landing downloads; 175 tests pass
 - [x] Replace plus icons on Android shortcut fold-outs with state-aware chevrons; settings tests and browser checks pass
