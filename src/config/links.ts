@@ -3,6 +3,7 @@
  * Replace OWNER/REPO with your GitHub repository.
  */
 export const GITHUB_REPO = "kllakm/silent-power-remote";
+export const WEBSITE_URL = "https://silentpower.kumalabs.cc";
 
 export const WINDOWS_SETUP_URL = `https://github.com/${GITHUB_REPO}/releases/latest/download/SilentPowerSetup.exe`;
 export const LINUX_AGENT_URL = `https://github.com/${GITHUB_REPO}/releases/latest/download/SilentPowerLinux-amd64.tar.gz`;

@@ -1,6 +1,8 @@
 # Roadmap
 
 ## Current
+- [x] Polish tour entrance and directional step transitions, respect reduced motion and direct PC installation to the main website
+- [x] Check tour navigation, website instructions and animations in simulated Android at phone and desktop sizes; all 185 tests pass
 - [x] Add the approved four-screen Android first-launch tour with PC-side installation instructions, Skip, Back and pairing entry
 - [x] Add Replay tour in Settings and check first-launch persistence, navigation and small-screen layouts; 185 tests and simulated Android browser checks pass
 - [x] Remove browser remote access and landing-page references, keeping Android controls and relay fallback
