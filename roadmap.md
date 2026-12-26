@@ -102,3 +102,6 @@
 - [x] Add separate PC-side event history to Windows/Linux settings, stored locally with truthful command outcomes
 - [x] Verify activity history on web and desktop, with native logic tests and no false shutdown confirmation
 - [ ] Verify Android history in the next APK build and on a paired phone, requires the Android SDK and hardware
+
+## Parked (later)
+- [ ] iOS app: held off by the user's choice, stay Android-only. No iOS project exists, the vendored UDP plugin's iOS code is an empty placeholder, and iOS has no equivalent of Quick Settings tiles or home screen widgets. A build needs a Mac with Xcode; TestFlight on a $99/year Apple Developer account is the practical distribution route.
